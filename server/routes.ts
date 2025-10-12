@@ -1,0 +1,405 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { getUncachableGmailClient } from "./gmail";
+import { getUncachableGoogleCalendarClient } from "./calendar";
+import {
+  insertContactSchema,
+  insertCompanySchema,
+  insertDealSchema,
+  insertProjectSchema,
+  insertTaskSchema,
+  insertCalendarEventSchema,
+  insertAutomationSchema,
+} from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Contact routes
+  app.get("/api/contacts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contacts = await storage.getContacts(userId);
+      res.json(contacts);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/contacts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertContactSchema.parse({ ...req.body, userId });
+      const contact = await storage.createContact(validated);
+      res.json(contact);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/contacts/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const existing = await storage.getContact(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+      const contact = await storage.updateContact(id, req.body);
+      res.json(contact);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Company routes
+  app.get("/api/companies", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const companies = await storage.getCompanies(userId);
+      res.json(companies);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/companies", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertCompanySchema.parse({ ...req.body, userId });
+      const company = await storage.createCompany(validated);
+      res.json(company);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Deal routes
+  app.get("/api/deals", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const deals = await storage.getDeals(userId);
+      res.json(deals);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/deals", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertDealSchema.parse({ ...req.body, userId });
+      const deal = await storage.createDeal(validated);
+      res.json(deal);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/deals/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const existing = await storage.getDeal(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Deal not found" });
+      }
+      const deal = await storage.updateDeal(id, req.body);
+      res.json(deal);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Project routes
+  app.get("/api/projects", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projects = await storage.getProjects(userId);
+      res.json(projects);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/projects", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertProjectSchema.parse({ ...req.body, userId });
+      const project = await storage.createProject(validated);
+      res.json(project);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Task routes
+  app.get("/api/tasks", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const tasks = await storage.getTasks(userId);
+      res.json(tasks);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/tasks", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertTaskSchema.parse({ ...req.body, userId });
+      const task = await storage.createTask(validated);
+      res.json(task);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/tasks/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const existing = await storage.getTask(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      const task = await storage.updateTask(id, req.body);
+      res.json(task);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Calendar routes
+  app.get("/api/calendar/events", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const events = await storage.getCalendarEvents(userId);
+      res.json(events);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/calendar/events", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertCalendarEventSchema.parse({ ...req.body, userId });
+      const event = await storage.createCalendarEvent(validated);
+      res.json(event);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/calendar/sync", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const calendar = await getUncachableGoogleCalendarClient();
+      
+      const response = await calendar.events.list({
+        calendarId: 'primary',
+        timeMin: new Date().toISOString(),
+        maxResults: 50,
+        singleEvents: true,
+        orderBy: 'startTime',
+      });
+
+      const events = response.data.items || [];
+      
+      for (const event of events) {
+        if (event.id && event.summary && event.start?.dateTime && event.end?.dateTime) {
+          await storage.createCalendarEvent({
+            userId,
+            title: event.summary,
+            description: event.description || null,
+            startTime: new Date(event.start.dateTime).toISOString(),
+            endTime: new Date(event.end.dateTime).toISOString(),
+            googleEventId: event.id,
+          });
+        }
+      }
+
+      res.json({ synced: events.length });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Email routes
+  app.get("/api/emails", isAuthenticated, async (req: any, res) => {
+    try {
+      const gmail = await getUncachableGmailClient();
+      const response = await gmail.users.messages.list({
+        userId: 'me',
+        maxResults: 20,
+      });
+
+      const messages = response.data.messages || [];
+      const detailedMessages = [];
+
+      for (const msg of messages.slice(0, 5)) {
+        if (msg.id) {
+          const detail = await gmail.users.messages.get({
+            userId: 'me',
+            id: msg.id,
+          });
+          detailedMessages.push(detail.data);
+        }
+      }
+
+      res.json(detailedMessages);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/emails/send", isAuthenticated, async (req: any, res) => {
+    try {
+      const { to, subject, body } = req.body;
+      const gmail = await getUncachableGmailClient();
+      
+      const message = [
+        `To: ${to}`,
+        `Subject: ${subject}`,
+        '',
+        body
+      ].join('\n');
+
+      const encodedMessage = Buffer.from(message)
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+
+      await gmail.users.messages.send({
+        userId: 'me',
+        requestBody: {
+          raw: encodedMessage,
+        },
+      });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/emails/analyze", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { contactId } = req.body;
+      
+      const contact = await storage.getContact(contactId);
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+      if (contact.userId !== userId) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+      if (!contact.email) {
+        return res.status(400).json({ message: "Contact email not found" });
+      }
+
+      const gmail = await getUncachableGmailClient();
+      const response = await gmail.users.messages.list({
+        userId: 'me',
+        q: contact.email,
+        maxResults: 100,
+      });
+
+      const messages = response.data.messages || [];
+      const last90Days = new Date();
+      last90Days.setDate(last90Days.getDate() - 90);
+
+      let recentCount = 0;
+      let lastContactDate: Date | null = null;
+
+      for (const msg of messages.slice(0, 20)) {
+        if (msg.id) {
+          const detail = await gmail.users.messages.get({
+            userId: 'me',
+            id: msg.id,
+          });
+          
+          const sentDate = new Date(parseInt(detail.data.internalDate || '0'));
+          if (sentDate > last90Days) {
+            recentCount++;
+          }
+          if (!lastContactDate || sentDate > lastContactDate) {
+            lastContactDate = sentDate;
+          }
+        }
+      }
+
+      let strength = 'weak';
+      if (recentCount >= 10) strength = 'strong';
+      else if (recentCount >= 5) strength = 'moderate';
+
+      await storage.updateContact(contactId, {
+        strength,
+        lastContactDate: lastContactDate?.toISOString() || null,
+        contactFrequency: recentCount,
+      });
+
+      res.json({ strength, lastContactDate, contactFrequency: recentCount });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Automation routes
+  app.get("/api/automations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const automations = await storage.getAutomations(userId);
+      res.json(automations);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/automations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertAutomationSchema.parse({ ...req.body, userId });
+      const automation = await storage.createAutomation(validated);
+      res.json(automation);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/automations/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const existing = await storage.getAutomation(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Automation not found" });
+      }
+      const automation = await storage.updateAutomation(id, req.body);
+      res.json(automation);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
