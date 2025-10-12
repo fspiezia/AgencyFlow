@@ -1,193 +1,300 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, Building2, Handshake, CheckSquare, TrendingUp, Calendar as CalendarIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Deal, Task, Contact, CalendarEvent } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
+import { 
+  CheckSquare, 
+  FolderKanban, 
+  TrendingUp, 
+  Calendar as CalendarIcon,
+  Target,
+  Lightbulb,
+  Clock,
+  Users
+} from "lucide-react";
+import type { Task, Project, Deal } from "@shared/schema";
 
 export default function Dashboard() {
-  const { data: contacts, isLoading: contactsLoading } = useQuery<Contact[]>({
-    queryKey: ["/api/contacts"],
+  const { data: tasks, isLoading: tasksLoading } = useQuery<Task[]>({
+    queryKey: ["/api/tasks"],
+  });
+
+  const { data: projects, isLoading: projectsLoading } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
   });
 
   const { data: deals, isLoading: dealsLoading } = useQuery<Deal[]>({
     queryKey: ["/api/deals"],
   });
 
-  const { data: tasks, isLoading: tasksLoading } = useQuery<Task[]>({
-    queryKey: ["/api/tasks"],
-  });
+  // This Week's Priorities - Tasks due this week
+  const now = new Date();
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 7);
 
-  const { data: events, isLoading: eventsLoading } = useQuery<CalendarEvent[]>({
-    queryKey: ["/api/calendar/events"],
-  });
+  const thisWeekTasks = tasks?.filter(task => {
+    if (!task.dueDate) return false;
+    const dueDate = new Date(task.dueDate);
+    return dueDate >= weekStart && dueDate < weekEnd;
+  }) || [];
 
+  const todoTasks = thisWeekTasks.filter(t => t.status === 'todo');
+  const inProgressTasks = thisWeekTasks.filter(t => t.status === 'in_progress');
+  const doneTasks = thisWeekTasks.filter(t => t.status === 'done');
+
+  // Active Clients/Projects
+  const activeProjects = projects?.filter(p => p.status === 'active') || [];
+
+  // KPIs
   const activeDeals = deals?.filter(d => d.status === 'open') || [];
-  const wonDeals = deals?.filter(d => d.status === 'won') || [];
-  const totalDealValue = activeDeals.reduce((sum, d) => sum + (d.value || 0), 0);
-  const pendingTasks = tasks?.filter(t => t.status !== 'done') || [];
-  const strongContacts = contacts?.filter(c => c.strength === 'strong') || [];
-  const upcomingEvents = events?.filter(e => new Date(e.startTime) > new Date()).slice(0, 5) || [];
+  const activeRetainers = projects?.filter(p => p.type === 'client' && p.paymentModel === 'retainer' && p.status === 'active') || [];
+  const projectsInProgress = projects?.filter(p => p.status === 'active') || [];
+  const totalHoursAvailable = activeRetainers.reduce((sum, p) => sum + (p.hoursPerWeek || 0), 0);
 
-  const stats = [
-    {
-      title: "Active Deals",
-      value: activeDeals.length,
-      icon: Handshake,
-      description: `$${(totalDealValue / 100).toLocaleString()} in pipeline`,
-      color: "text-chart-1",
+  const kpis = [
+    { 
+      label: "Sales Pipeline", 
+      current: activeDeals.length, 
+      target: 10,
+      icon: TrendingUp 
     },
-    {
-      title: "Pending Tasks",
-      value: pendingTasks.length,
-      icon: CheckSquare,
-      description: `${tasks?.filter(t => t.status === 'in_progress').length || 0} in progress`,
-      color: "text-chart-3",
+    { 
+      label: "Active Retainers", 
+      current: activeRetainers.length, 
+      target: 5,
+      icon: Users 
     },
-    {
-      title: "Strong Contacts",
-      value: strongContacts.length,
-      icon: Users,
-      description: `${contacts?.length || 0} total contacts`,
-      color: "text-chart-2",
+    { 
+      label: "Projects in Progress", 
+      current: projectsInProgress.length, 
+      target: 8,
+      icon: FolderKanban 
     },
-    {
-      title: "Won Deals",
-      value: wonDeals.length,
-      icon: TrendingUp,
-      description: "This month",
-      color: "text-chart-2",
+    { 
+      label: "Hours Available", 
+      current: totalHoursAvailable, 
+      target: 120,
+      icon: Clock 
     },
-  ];
-
-  const dealsByStage = [
-    { stage: 'lead', count: deals?.filter(d => d.stage === 'lead' && d.status === 'open').length || 0 },
-    { stage: 'qualified', count: deals?.filter(d => d.stage === 'qualified' && d.status === 'open').length || 0 },
-    { stage: 'proposal', count: deals?.filter(d => d.stage === 'proposal' && d.status === 'open').length || 0 },
-    { stage: 'negotiation', count: deals?.filter(d => d.stage === 'negotiation' && d.status === 'open').length || 0 },
   ];
 
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold mb-2" data-testid="text-dashboard-title">Dashboard</h1>
-        <p className="text-muted-foreground">Your agency overview at a glance</p>
+        <h1 className="text-2xl font-semibold mb-1" data-testid="text-dashboard-title">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">Your weekly snapshot and strategic focus</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.title} data-testid={`card-stat-${stat.title.toLowerCase().replace(' ', '-')}`}>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {stat.title}
-              </CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
-            </CardHeader>
-            <CardContent>
-              {contactsLoading || dealsLoading || tasksLoading ? (
-                <Skeleton className="h-8 w-16" />
-              ) : (
-                <>
-                  <div className="text-2xl font-semibold" data-testid={`text-stat-${stat.title.toLowerCase().replace(' ', '-')}`}>
-                    {stat.value}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {stat.description}
-                  </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Deal Pipeline</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {dealsLoading ? (
-              <div className="space-y-2">
-                {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-8 w-full" />)}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {dealsByStage.map((item) => (
-                  <div key={item.stage} className="flex items-center justify-between">
-                    <span className="text-sm capitalize">{item.stage}</span>
-                    <Badge variant="secondary" data-testid={`badge-stage-${item.stage}`}>
-                      {item.count}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <CalendarIcon className="h-4 w-4" />
-              Upcoming Events
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {eventsLoading ? (
-              <div className="space-y-2">
-                {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
-              </div>
-            ) : upcomingEvents.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No upcoming events
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {upcomingEvents.map((event) => (
-                  <div key={event.id} className="flex flex-col gap-1 p-2 rounded-md hover-elevate" data-testid={`event-${event.id}`}>
-                    <div className="font-medium text-sm">{event.title}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {new Date(event.startTime).toLocaleDateString()} at{' '}
-                      {new Date(event.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
+      {/* 1️⃣ This Week's Priorities */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Recent Activity</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <CheckSquare className="h-5 w-5" />
+              This Week's Priorities
+            </CardTitle>
+            <Link href="/tasks">
+              <Button variant="outline" size="sm" data-testid="button-view-all-tasks">
+                View All Tasks
+              </Button>
+            </Link>
+          </div>
         </CardHeader>
         <CardContent>
-          {dealsLoading || tasksLoading ? (
+          {tasksLoading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map(i => <Skeleton key={i} className="h-16 w-full" />)}
+            </div>
+          ) : thisWeekTasks.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No tasks due this week</p>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-4">
+              {/* To Do */}
+              <div>
+                <h4 className="text-sm font-medium mb-2 text-muted-foreground">To Do ({todoTasks.length})</h4>
+                <div className="space-y-2">
+                  {todoTasks.map(task => (
+                    <div key={task.id} className="p-2 bg-card rounded-md border text-sm">
+                      <div className="font-medium">{task.title}</div>
+                      {task.priority && (
+                        <Badge variant={task.priority === 'high' ? 'destructive' : 'secondary'} className="mt-1">
+                          {task.priority}
+                        </Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* In Progress */}
+              <div>
+                <h4 className="text-sm font-medium mb-2 text-muted-foreground">In Progress ({inProgressTasks.length})</h4>
+                <div className="space-y-2">
+                  {inProgressTasks.map(task => (
+                    <div key={task.id} className="p-2 bg-primary/10 rounded-md border border-primary/20 text-sm">
+                      <div className="font-medium">{task.title}</div>
+                      {task.priority && (
+                        <Badge variant={task.priority === 'high' ? 'destructive' : 'secondary'} className="mt-1">
+                          {task.priority}
+                        </Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Done */}
+              <div>
+                <h4 className="text-sm font-medium mb-2 text-muted-foreground">Done ({doneTasks.length})</h4>
+                <div className="space-y-2">
+                  {doneTasks.map(task => (
+                    <div key={task.id} className="p-2 bg-muted/50 rounded-md border text-sm opacity-70">
+                      <div className="font-medium line-through">{task.title}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 2️⃣ Active Clients / Projects */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <FolderKanban className="h-5 w-5" />
+              Active Clients / Projects
+            </CardTitle>
+            <Link href="/projects">
+              <Button variant="outline" size="sm" data-testid="button-view-all-projects">
+                View All Projects
+              </Button>
+            </Link>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {projectsLoading ? (
             <div className="space-y-2">
               {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
             </div>
+          ) : activeProjects.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No active projects</p>
           ) : (
-            <div className="space-y-3">
-              {deals?.slice(0, 5).map((deal) => (
-                <div key={deal.id} className="flex items-center justify-between p-2 rounded-md hover-elevate">
-                  <div className="flex items-center gap-3">
-                    <Handshake className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <div className="text-sm font-medium">{deal.title}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {new Date(deal.createdAt).toLocaleDateString()}
-                      </div>
-                    </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="text-left text-xs text-muted-foreground border-b">
+                    <th className="pb-2 font-medium">Client Name</th>
+                    <th className="pb-2 font-medium">Service</th>
+                    <th className="pb-2 font-medium">Payment Model</th>
+                    <th className="pb-2 font-medium">Hours/Week</th>
+                    <th className="pb-2 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeProjects.map(project => (
+                    <tr key={project.id} className="border-b last:border-0 hover-elevate">
+                      <td className="py-2 text-sm font-medium">{project.clientName || project.name}</td>
+                      <td className="py-2 text-sm">{project.service || '-'}</td>
+                      <td className="py-2 text-sm capitalize">{project.paymentModel || '-'}</td>
+                      <td className="py-2 text-sm">{project.hoursPerWeek || '-'}</td>
+                      <td className="py-2">
+                        <Badge variant="default">{project.status}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 3️⃣ KPIs Quick View */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <TrendingUp className="h-5 w-5" />
+            KPIs Quick View
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {dealsLoading || projectsLoading ? (
+            <div className="grid md:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-20 w-full" />)}
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-4 gap-4">
+              {kpis.map(kpi => (
+                <div key={kpi.label} className="p-3 bg-card rounded-md border">
+                  <div className="flex items-center justify-between mb-2">
+                    <kpi.icon className="h-4 w-4 text-primary" />
+                    <span className="text-xs text-muted-foreground">Target: {kpi.target}</span>
                   </div>
-                  <Badge variant={deal.status === 'won' ? 'default' : 'secondary'}>
-                    {deal.stage}
-                  </Badge>
+                  <div className="text-2xl font-semibold">{kpi.current}</div>
+                  <div className="text-xs text-muted-foreground mt-1">{kpi.label}</div>
                 </div>
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* 4️⃣ Goals & Experiments in Progress */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Target className="h-5 w-5" />
+              Goals & Experiments
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground text-center py-4">
+              No active goals tracked. Consider adding a Goals database to track strategic initiatives.
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* 5️⃣ CEO Time Blocks */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <CalendarIcon className="h-5 w-5" />
+              Weekly CEO Time
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground text-center py-4">
+              Use Calendar to block focus time for strategic work
+            </p>
+            <Link href="/calendar">
+              <Button variant="outline" size="sm" className="w-full mt-2" data-testid="button-go-to-calendar">
+                Go to Calendar
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 6️⃣ Experiments & Idea Park */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Lightbulb className="h-5 w-5" />
+            Experiments & Idea Park
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground text-center py-4">
+            Track potential new services, low-code, AI initiatives, and growth experiments here.
+            Consider adding an Ideas database to capture and evaluate opportunities.
+          </p>
         </CardContent>
       </Card>
     </div>
