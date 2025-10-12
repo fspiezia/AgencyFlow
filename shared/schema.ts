@@ -183,6 +183,27 @@ export const automationLogs = pgTable("automation_logs", {
   executedAt: timestamp("executed_at").defaultNow().notNull(),
 });
 
+// ============= ACCOUNTING TABLES =============
+
+export const invoices = pgTable("invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  projectId: varchar("project_id").references(() => projects.id, { onDelete: 'set null' }),
+  companyId: varchar("company_id").references(() => companies.id, { onDelete: 'set null' }),
+  moneybirdId: varchar("moneybird_id"), // External Moneybird invoice ID
+  invoiceNumber: varchar("invoice_number"),
+  status: varchar("status").default("draft"), // draft, sent, paid, overdue
+  amount: integer("amount").notNull(), // in cents
+  currency: varchar("currency").default("EUR"),
+  invoiceDate: timestamp("invoice_date").notNull(),
+  dueDate: timestamp("due_date"),
+  description: text("description"),
+  lineItems: jsonb("line_items"), // Array of {description, quantity, price, taxRate}
+  syncedAt: timestamp("synced_at"), // Last sync with Moneybird
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // ============= RELATIONS =============
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -333,3 +354,14 @@ export type Automation = typeof automations.$inferSelect;
 export type InsertAutomation = z.infer<typeof insertAutomationSchema>;
 
 export type AutomationLog = typeof automationLogs.$inferSelect;
+
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+  syncedAt: true,
+});
+
+export type Invoice = typeof invoices.$inferSelect;
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;

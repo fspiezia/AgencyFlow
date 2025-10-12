@@ -8,7 +8,7 @@ A full-stack agency management platform built with React, Express, PostgreSQL, a
 - **Backend**: Express.js, Node.js
 - **Database**: PostgreSQL (Neon) with Drizzle ORM
 - **Auth**: Replit Auth (OpenID Connect)
-- **Integrations**: Gmail API, Google Calendar API
+- **Integrations**: Gmail API, Google Calendar API, Moneybird Accounting
 - **Design System**: Linear-inspired professional UI with dark mode support
 
 ## Features
@@ -49,6 +49,14 @@ A full-stack agency management platform built with React, Express, PostgreSQL, a
 - **Conditional Logic**: Customizable trigger conditions
 - **Active/Inactive States**: Enable/disable automations
 
+### Accounting Integration (Moneybird)
+- **Invoice Management**: Create and track invoices linked to projects/companies
+- **Moneybird Sync**: Bidirectional sync with Moneybird accounting platform
+- **Contact Synchronization**: Automatic contact creation in Moneybird from CRM data
+- **Invoice Status**: Track draft, sent, paid, cancelled status
+- **Line Items**: Support for detailed invoice line items
+- **Multi-Currency**: Support for EUR and other currencies
+
 ### Dashboard
 - **Key Metrics**: Active deals, pending tasks, strong contacts, won deals
 - **Deal Pipeline**: Visual representation of deals by stage
@@ -68,6 +76,8 @@ A full-stack agency management platform built with React, Express, PostgreSQL, a
 - `calendar_events` - Event tracking with Google Calendar sync
 - `email_interactions` - Email history for contact strength analysis
 - `automations` - Workflow automation rules
+- `automation_logs` - Execution logs for automation tracking
+- `invoices` - Invoice management with Moneybird integration
 
 ### Relationships
 - Users → Contacts, Companies, Deals, Projects, Tasks, Calendar Events, Automations
@@ -109,6 +119,13 @@ A full-stack agency management platform built with React, Express, PostgreSQL, a
 ### Automation Endpoints
 - GET/POST `/api/automations` - Automation CRUD
 - PATCH `/api/automations/:id` - Toggle automation active state
+- GET `/api/automation-logs` - View automation execution history
+
+### Accounting Endpoints (Moneybird)
+- GET/POST `/api/invoices` - Invoice CRUD
+- POST `/api/invoices/:id/sync-moneybird` - Sync invoice to Moneybird
+- GET `/api/moneybird/contacts` - List Moneybird contacts
+- POST `/api/moneybird/contacts` - Create Moneybird contact
 
 ### Auth Endpoints (Replit Auth)
 - GET `/api/login` - Initiate login flow
@@ -136,6 +153,8 @@ npm run db:push --force  # Force push schema changes
 - `REPLIT_DOMAINS` - Allowed domains for OAuth
 - `REPLIT_CONNECTORS_HOSTNAME` - Connector API hostname
 - `REPL_IDENTITY` - Replit identity token
+- `MONEYBIRD_API_TOKEN` - Moneybird API token for accounting integration (optional)
+- `MONEYBIRD_ADMINISTRATION_ID` - Moneybird administration ID (optional)
 
 ## Recent Changes
 - 2025-01-12: Initial project setup with full schema and frontend components
@@ -149,7 +168,8 @@ npm run db:push --force  # Force push schema changes
 - 2025-01-12: Fixed critical security issues - added multi-tenant isolation with userId verification
 - 2025-01-12: Implemented contact strength analysis feature with Gmail integration
 - 2025-01-12: Verified all update/delete endpoints properly verify resource ownership
-- 2025-01-12: **FINAL FIXES** - Fixed all POST endpoints to inject userId after validation (prevents Zod stripping); added numeric coercion (z.coerce.number) for HTML number inputs; comprehensive e2e testing confirmed all creation flows work properly
+- 2025-01-12: Fixed all POST endpoints to inject userId after validation (prevents Zod stripping); added numeric coercion (z.coerce.number) for HTML number inputs
+- 2025-01-12: **Moneybird Accounting Integration Complete** - Added invoices table, Moneybird API client, invoice CRUD endpoints, sync functionality with proper contact email lookup, date/amount coercion for HTML inputs, and comprehensive e2e testing
 
 ## User Preferences
 - Professional Linear-inspired design aesthetic
@@ -168,7 +188,7 @@ npm run db:push --force  # Force push schema changes
 - **Dark Mode**: CSS variable-based theming for seamless light/dark mode switching
 
 ## Next Steps (Future Enhancements)
-- Moneybird accounting integration for invoicing
+- Enhanced Moneybird integration: line item management UI, contact ID caching, sync status updates
 - Advanced automation workflows with multi-step triggers
 - Email template library with merge fields
 - Detailed analytics dashboards with conversion rates

@@ -18,6 +18,7 @@ import Tasks from "@/pages/tasks";
 import Projects from "@/pages/projects";
 import Calendar from "@/pages/calendar";
 import Automations from "@/pages/automations";
+import Invoices from "@/pages/invoices";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 
@@ -38,6 +39,7 @@ function Router() {
       <Route path="/projects" component={Projects} />
       <Route path="/calendar" component={Calendar} />
       <Route path="/automations" component={Automations} />
+      <Route path="/invoices" component={Invoices} />
       <Route component={NotFound} />
     </Switch>
   );

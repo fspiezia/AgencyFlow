@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { getUncachableGmailClient } from "./gmail";
 import { getUncachableGoogleCalendarClient } from "./calendar";
+import { getMoneybirdClient } from "./moneybird";
 import {
   insertContactSchema,
   insertCompanySchema,
@@ -12,6 +13,7 @@ import {
   insertTaskSchema,
   insertCalendarEventSchema,
   insertAutomationSchema,
+  insertInvoiceSchema,
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -410,6 +412,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const logs = await storage.getAutomationLogs(id);
       res.json(logs);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Invoice routes
+  app.get("/api/invoices", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const invoices = await storage.getInvoices(userId);
+      res.json(invoices);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/invoices", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      // Convert date strings to Date objects
+      const data = {
+        ...req.body,
+        invoiceDate: req.body.invoiceDate ? new Date(req.body.invoiceDate) : new Date(),
+        dueDate: req.body.dueDate ? new Date(req.body.dueDate) : undefined,
+      };
+      const validated = insertInvoiceSchema.parse(data);
+      const invoice = await storage.createInvoice({ ...validated, userId });
+      res.json(invoice);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/invoices/:id/sync-moneybird", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const invoice = await storage.getInvoice(id);
+      
+      if (!invoice || invoice.userId !== userId) {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
+
+      const moneybird = await getMoneybirdClient(userId);
+      if (!moneybird) {
+        return res.status(400).json({ message: "Moneybird not configured. Please set MONEYBIRD_API_TOKEN and MONEYBIRD_ADMINISTRATION_ID" });
+      }
+
+      // Get company info for contact
+      let contactId = req.body.contactId;
+      
+      if (!contactId) {
+        // Try to find or create contact in Moneybird
+        const company = invoice.companyId ? await storage.getCompany(invoice.companyId) : null;
+        
+        if (company) {
+          // Get a contact from this company to use email
+          const contacts = await storage.getContacts(userId);
+          const companyContact = contacts.find(c => c.companyId === company.id && c.email);
+          
+          const moneybirdContact = await moneybird.createContact({
+            company_name: company.name,
+            email: companyContact?.email || undefined,
+          });
+          contactId = moneybirdContact.id;
+        }
+      }
+
+      if (!contactId) {
+        return res.status(400).json({ message: "No contact ID provided and could not determine from project" });
+      }
+
+      // Create invoice in Moneybird
+      const lineItems = (invoice.lineItems as any[]) || [];
+      const invoiceDate = new Date(invoice.invoiceDate);
+      const dueDate = invoice.dueDate ? new Date(invoice.dueDate) : undefined;
+      
+      const moneybirdInvoice = await moneybird.createInvoice({
+        contact_id: contactId,
+        reference: invoice.invoiceNumber || `INV-${invoice.id.slice(0, 8)}`,
+        invoice_date: invoiceDate.toISOString().split('T')[0],
+        due_date: dueDate?.toISOString().split('T')[0],
+        currency: invoice.currency || 'EUR',
+        details_attributes: lineItems.map(item => ({
+          description: item.description,
+          price: (item.price / 100).toString(),
+          amount: item.quantity.toString(),
+        })),
+      });
+
+      // Update local invoice with Moneybird ID
+      const updated = await storage.updateInvoice(id, {
+        moneybirdId: moneybirdInvoice.id,
+        syncedAt: new Date(),
+      });
+
+      res.json(updated);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }

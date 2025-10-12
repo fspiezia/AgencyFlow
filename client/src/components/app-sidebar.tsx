@@ -6,7 +6,8 @@ import {
   CheckSquare, 
   FolderKanban, 
   Calendar as CalendarIcon, 
-  Zap 
+  Zap,
+  Receipt
 } from "lucide-react";
 import { useLocation } from "wouter";
 import {
@@ -30,6 +31,7 @@ const workItems = [
   { title: "Tasks", url: "/tasks", icon: CheckSquare },
   { title: "Projects", url: "/projects", icon: FolderKanban },
   { title: "Calendar", url: "/calendar", icon: CalendarIcon },
+  { title: "Invoices", url: "/invoices", icon: Receipt },
 ];
 
 const automationItems = [

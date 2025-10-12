@@ -9,6 +9,7 @@ import {
   emailInteractions,
   automations,
   automationLogs,
+  invoices,
   type User,
   type UpsertUser,
   type Contact,
@@ -27,6 +28,8 @@ import {
   type Automation,
   type InsertAutomation,
   type AutomationLog,
+  type Invoice,
+  type InsertInvoice,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc } from "drizzle-orm";
@@ -89,6 +92,13 @@ export interface IStorage {
   updateAutomation(id: string, data: Partial<InsertAutomation>): Promise<Automation>;
   deleteAutomation(id: string): Promise<void>;
   getAutomationLogs(automationId: string): Promise<AutomationLog[]>;
+
+  // Invoice operations
+  getInvoices(userId: string): Promise<Invoice[]>;
+  getInvoice(id: string): Promise<Invoice | undefined>;
+  createInvoice(invoice: InsertInvoice): Promise<Invoice>;
+  updateInvoice(id: string, data: Partial<InsertInvoice>): Promise<Invoice>;
+  deleteInvoice(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -301,6 +311,32 @@ export class DatabaseStorage implements IStorage {
       .where(eq(automationLogs.automationId, automationId))
       .orderBy(desc(automationLogs.executedAt))
       .limit(50);
+  }
+
+  // Invoice operations
+  async getInvoices(userId: string): Promise<Invoice[]> {
+    return await db.select().from(invoices)
+      .where(eq(invoices.userId, userId))
+      .orderBy(desc(invoices.createdAt));
+  }
+
+  async getInvoice(id: string): Promise<Invoice | undefined> {
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
+    return invoice;
+  }
+
+  async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
+    const [newInvoice] = await db.insert(invoices).values(invoice).returning();
+    return newInvoice;
+  }
+
+  async updateInvoice(id: string, data: Partial<InsertInvoice>): Promise<Invoice> {
+    const [updated] = await db.update(invoices).set({ ...data, updatedAt: new Date() }).where(eq(invoices.id, id)).returning();
+    return updated;
+  }
+
+  async deleteInvoice(id: string): Promise<void> {
+    await db.delete(invoices).where(eq(invoices.id, id));
   }
 }
 
