@@ -69,6 +69,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/contacts/import", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { data } = req.body;
+      
+      if (!Array.isArray(data) || data.length === 0) {
+        return res.status(400).json({ message: "No data provided" });
+      }
+
+      const results = [];
+      const errors = [];
+
+      for (const row of data) {
+        try {
+          const contactData = {
+            name: row.name || '',
+            email: row.email || null,
+            phone: row.phone || null,
+            company: row.company || null,
+            source: row.source || null,
+            userId
+          };
+          const validated = insertContactSchema.parse(contactData);
+          const contact = await storage.createContact({ ...validated, userId });
+          results.push(contact);
+        } catch (error: any) {
+          errors.push({ row, error: error.message });
+        }
+      }
+
+      res.json({ 
+        success: results.length, 
+        failed: errors.length, 
+        results, 
+        errors 
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Company routes
   app.get("/api/companies", isAuthenticated, async (req: any, res) => {
     try {
@@ -88,6 +129,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(company);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/companies/import", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { data } = req.body;
+      
+      if (!Array.isArray(data) || data.length === 0) {
+        return res.status(400).json({ message: "No data provided" });
+      }
+
+      const results = [];
+      const errors = [];
+
+      for (const row of data) {
+        try {
+          const companyData = {
+            name: row.name || '',
+            website: row.website || null,
+            industry: row.industry || null,
+            size: row.size || null,
+            userId
+          };
+          const validated = insertCompanySchema.parse(companyData);
+          const company = await storage.createCompany({ ...validated, userId });
+          results.push(company);
+        } catch (error: any) {
+          errors.push({ row, error: error.message });
+        }
+      }
+
+      res.json({ 
+        success: results.length, 
+        failed: errors.length, 
+        results, 
+        errors 
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 
@@ -125,6 +206,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(deal);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/deals/import", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { data } = req.body;
+      
+      if (!Array.isArray(data) || data.length === 0) {
+        return res.status(400).json({ message: "No data provided" });
+      }
+
+      const results = [];
+      const errors = [];
+
+      for (const row of data) {
+        try {
+          const dealData = {
+            name: row.name || '',
+            value: row.value ? Number(row.value) : null,
+            stage: row.stage || 'lead',
+            source: row.source || null,
+            contactName: row.contactName || null,
+            contactId: row.contactId || null,
+            companyId: row.companyId || null,
+            status: 'open',
+            userId
+          };
+          const validated = insertDealSchema.parse(dealData);
+          const deal = await storage.createDeal({ ...validated, userId });
+          results.push(deal);
+        } catch (error: any) {
+          errors.push({ row, error: error.message });
+        }
+      }
+
+      res.json({ 
+        success: results.length, 
+        failed: errors.length, 
+        results, 
+        errors 
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 

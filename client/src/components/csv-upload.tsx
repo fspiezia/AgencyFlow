@@ -1,0 +1,152 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import Papa from "papaparse";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useMutation } from "@tanstack/react-query";
+
+interface CSVUploadProps {
+  type: "contacts" | "companies" | "deals";
+  onSuccess?: () => void;
+}
+
+interface ParsedRow {
+  [key: string]: string;
+}
+
+export function CSVUpload({ type, onSuccess }: CSVUploadProps) {
+  const [file, setFile] = useState<File | null>(null);
+  const [previewData, setPreviewData] = useState<ParsedRow[]>([]);
+  const [error, setError] = useState<string>("");
+
+  const uploadMutation = useMutation({
+    mutationFn: async (data: ParsedRow[]) => {
+      return await apiRequest("POST", `/api/${type}/import`, { data });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/${type}`] });
+      setFile(null);
+      setPreviewData([]);
+      onSuccess?.();
+    },
+  });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
+
+    setFile(selectedFile);
+    setError("");
+
+    Papa.parse(selectedFile, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        if (results.errors.length > 0) {
+          setError(`CSV parsing error: ${results.errors[0].message}`);
+          return;
+        }
+        setPreviewData(results.data as ParsedRow[]);
+      },
+      error: (error) => {
+        setError(`Failed to parse CSV: ${error.message}`);
+      },
+    });
+  };
+
+  const handleUpload = () => {
+    if (previewData.length === 0) {
+      setError("No data to upload");
+      return;
+    }
+    uploadMutation.mutate(previewData);
+  };
+
+  const getExpectedColumns = () => {
+    switch (type) {
+      case "contacts":
+        return ["name", "email", "phone", "company", "source"];
+      case "companies":
+        return ["name", "website", "industry", "size"];
+      case "deals":
+        return ["name", "value", "stage", "source", "contactName"];
+      default:
+        return [];
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FileSpreadsheet className="h-5 w-5" />
+          Import from CSV/Excel
+        </CardTitle>
+        <CardDescription>
+          Upload a CSV or Excel file to bulk import {type}. Expected columns: {getExpectedColumns().join(", ")}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center gap-4">
+          <input
+            type="file"
+            accept=".csv,.xlsx,.xls"
+            onChange={handleFileChange}
+            className="hidden"
+            id={`csv-upload-${type}`}
+            data-testid={`input-csv-upload-${type}`}
+          />
+          <label htmlFor={`csv-upload-${type}`}>
+            <Button variant="outline" asChild data-testid={`button-select-file-${type}`}>
+              <span className="cursor-pointer flex items-center gap-2">
+                <Upload className="h-4 w-4" />
+                Select File
+              </span>
+            </Button>
+          </label>
+          {file && (
+            <span className="text-sm text-muted-foreground">
+              {file.name} ({previewData.length} rows)
+            </span>
+          )}
+        </div>
+
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {uploadMutation.isSuccess && (
+          <Alert>
+            <CheckCircle2 className="h-4 w-4" />
+            <AlertDescription>
+              Successfully imported {previewData.length} {type}!
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {previewData.length > 0 && (
+          <>
+            <div className="border rounded-md p-4 max-h-60 overflow-auto">
+              <p className="text-sm font-medium mb-2">Preview (first 5 rows):</p>
+              <pre className="text-xs">
+                {JSON.stringify(previewData.slice(0, 5), null, 2)}
+              </pre>
+            </div>
+            <Button 
+              onClick={handleUpload} 
+              disabled={uploadMutation.isPending}
+              data-testid={`button-upload-${type}`}
+            >
+              {uploadMutation.isPending ? "Uploading..." : `Import ${previewData.length} ${type}`}
+            </Button>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
