@@ -90,7 +90,7 @@ export default function Dashboard() {
 
       {/* 1️⃣ This Week's Priorities */}
       <Card>
-        <CardHeader>
+        <CardHeader className="text-[14px]">
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg flex items-center gap-2">
               <CheckSquare className="h-5 w-5" />
