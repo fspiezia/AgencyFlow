@@ -17,9 +17,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertDealSchema } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { CSVUpload } from "@/components/csv-upload";
 
 export default function Deals() {
   const [open, setOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const { toast } = useToast();
 
   const { data: deals, isLoading } = useQuery<Deal[]>({
@@ -111,17 +113,37 @@ export default function Deals() {
           <h1 className="text-3xl font-semibold mb-2" data-testid="text-deals-title">Deals</h1>
           <p className="text-muted-foreground">Track your sales pipeline and opportunities</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-deal">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Deal
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Add New Deal</DialogTitle>
-            </DialogHeader>
+        <div className="flex items-center gap-2">
+          <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-import-deals">
+                Import CSV
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-3xl">
+              <CSVUpload 
+                type="deals" 
+                onSuccess={() => {
+                  setUploadOpen(false);
+                  toast({
+                    title: "Success",
+                    description: "Deals imported successfully",
+                  });
+                }} 
+              />
+            </DialogContent>
+          </Dialog>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-add-deal">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Deal
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Add New Deal</DialogTitle>
+              </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
                 <FormField
@@ -293,6 +315,7 @@ export default function Deals() {
             </Form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-4">

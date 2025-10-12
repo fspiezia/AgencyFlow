@@ -187,6 +187,9 @@ npm run db:push --force  # Force push schema changes
 - **Styling Approach**: Tailwind + Shadcn for consistent, professional UI with minimal custom CSS
 - **Dark Mode**: CSS variable-based theming for seamless light/dark mode switching
 
+## Recent Updates
+- 2025-01-12: **CSV/Excel Import Feature Complete** - Added CSV and Excel bulk upload for contacts, companies, and deals with validation, error handling, and success feedback. Uses Papa Parse for CSV and SheetJS (xlsx) for Excel files (.xlsx/.xls).
+
 ## Next Steps (Future Enhancements)
 - Enhanced Moneybird integration: line item management UI, contact ID caching, sync status updates
 - Advanced automation workflows with multi-step triggers

@@ -82,7 +82,7 @@ export default function Contacts() {
     mutationFn: async (contactId: string) => {
       return await apiRequest("POST", "/api/emails/analyze", { contactId });
     },
-    onSuccess: (data, contactId) => {
+    onSuccess: (data: any, contactId) => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       toast({
         title: "Analysis Complete",
@@ -290,6 +290,7 @@ export default function Contacts() {
             </Form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {isLoading ? (
