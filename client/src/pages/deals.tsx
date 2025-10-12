@@ -351,9 +351,11 @@ export default function Deals() {
                         </div>
                       )}
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-xs capitalize">
-                          {deal.source.replace('_', ' ')}
-                        </Badge>
+                        {deal.source && (
+                          <Badge variant="outline" className="text-xs capitalize">
+                            {deal.source.replace('_', ' ')}
+                          </Badge>
+                        )}
                         {deal.probability !== null && (
                           <Badge variant="secondary" className="text-xs">
                             <TrendingUp className="h-3 w-3 mr-1" />

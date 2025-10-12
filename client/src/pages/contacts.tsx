@@ -328,9 +328,11 @@ export default function Contacts() {
                 </div>
                 <div className="flex items-center gap-2 mt-2">
                   {getStrengthBadge(contact.strength || 'weak')}
-                  <Badge variant="outline" className="capitalize">
-                    {contact.source.replace('_', ' ')}
-                  </Badge>
+                  {contact.source && (
+                    <Badge variant="outline" className="capitalize">
+                      {contact.source.replace('_', ' ')}
+                    </Badge>
+                  )}
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">

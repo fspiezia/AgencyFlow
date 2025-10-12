@@ -30,16 +30,32 @@ export function CSVUpload({ type, onSuccess }: CSVUploadProps) {
     },
     onSuccess: (response: any) => {
       queryClient.invalidateQueries({ queryKey: [`/api/${type}`] });
-      const importedCount = response?.success || previewData.length;
       setFile(null);
       setPreviewData([]);
-      onSuccess?.();
       
       if (response?.success !== undefined) {
-        toast({
-          title: "Import Complete",
-          description: `Successfully imported ${response.success} ${type}${response.failed > 0 ? ` (${response.failed} failed)` : ''}`,
-        });
+        if (response.success === 0 && response.failed > 0) {
+          // All imports failed
+          toast({
+            title: "Import Failed",
+            description: `Failed to import ${response.failed} ${type}. Please check the data format and try again.`,
+            variant: "destructive"
+          });
+        } else if (response.success > 0 && response.failed > 0) {
+          // Partial success
+          toast({
+            title: "Import Partially Complete",
+            description: `Successfully imported ${response.success} ${type}, ${response.failed} failed`,
+          });
+          onSuccess?.();
+        } else if (response.success > 0) {
+          // Full success
+          toast({
+            title: "Import Complete",
+            description: `Successfully imported ${response.success} ${type}`,
+          });
+          onSuccess?.();
+        }
       }
     },
   });

@@ -188,7 +188,19 @@ npm run db:push --force  # Force push schema changes
 - **Dark Mode**: CSS variable-based theming for seamless light/dark mode switching
 
 ## Recent Updates
-- 2025-01-12: **CSV/Excel Import Feature Complete** - Added CSV and Excel bulk upload for contacts, companies, and deals with validation, error handling, and success feedback. Uses Papa Parse for CSV and SheetJS (xlsx) for Excel files (.xlsx/.xls).
+- 2025-01-12: **CSV/Excel Import Feature Complete** - Added CSV and Excel bulk upload for contacts, companies, and deals with comprehensive validation, error handling, and user feedback. Uses Papa Parse for CSV parsing and SheetJS (xlsx) library for Excel files (.xlsx/.xls). Key features:
+  - Auto-detects file type based on extension
+  - Previews parsed data before import
+  - Validates data using Zod schemas
+  - Returns accurate success/failure counts
+  - Shows appropriate toast notifications (error/warning/success)
+  - Handles optional fields gracefully (nullable source fields)
+  - Fixed multiple critical bugs:
+    - upsertUser now uses email as conflict target (prevents duplicate login errors)
+    - Import routes inject userId after validation (not before)
+    - Deals import uses correct `title` field
+    - Made source fields nullable in contacts/deals schemas
+    - Added null checks in frontend for source display
 
 ## Next Steps (Future Enhancements)
 - Enhanced Moneybird integration: line item management UI, contact ID caching, sync status updates

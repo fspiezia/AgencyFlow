@@ -88,8 +88,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             email: row.email || null,
             phone: row.phone || null,
             company: row.company || null,
-            source: row.source || null,
-            userId
+            source: row.source || null
           };
           const validated = insertContactSchema.parse(contactData);
           const contact = await storage.createContact({ ...validated, userId });
@@ -150,8 +149,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             name: row.name || '',
             website: row.website || null,
             industry: row.industry || null,
-            size: row.size || null,
-            userId
+            size: row.size || null
           };
           const validated = insertCompanySchema.parse(companyData);
           const company = await storage.createCompany({ ...validated, userId });
@@ -224,15 +222,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const row of data) {
         try {
           const dealData = {
-            name: row.name || '',
+            title: row.title || '',
             value: row.value ? Number(row.value) : null,
             stage: row.stage || 'lead',
             source: row.source || null,
             contactName: row.contactName || null,
             contactId: row.contactId || null,
             companyId: row.companyId || null,
-            status: 'open',
-            userId
+            status: 'open'
           };
           const validated = insertDealSchema.parse(dealData);
           const deal = await storage.createDeal({ ...validated, userId });

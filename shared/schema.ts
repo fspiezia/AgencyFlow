@@ -51,7 +51,7 @@ export const contacts = pgTable("contacts", {
   phone: varchar("phone"),
   companyId: varchar("company_id").references(() => companies.id, { onDelete: 'set null' }),
   position: varchar("position"),
-  source: varchar("source").notNull(), // linkedin, cold_outreach, inbound, outbound, network
+  source: varchar("source"), // linkedin, cold_outreach, inbound, outbound, network
   notes: text("notes"),
   strength: varchar("strength").default('weak'), // strong, moderate, weak
   lastContactDate: timestamp("last_contact_date"),
@@ -79,7 +79,7 @@ export const deals = pgTable("deals", {
   contactId: varchar("contact_id").references(() => contacts.id, { onDelete: 'set null' }),
   companyId: varchar("company_id").references(() => companies.id, { onDelete: 'set null' }),
   value: integer("value"), // in cents
-  source: varchar("source").notNull(), // cold_email, inbound, previous_client, referral, network
+  source: varchar("source"), // cold_email, inbound, previous_client, referral, network
   status: varchar("status").notNull().default('open'), // open, won, lost
   stage: varchar("stage").notNull().default('lead'), // lead, qualified, proposal, negotiation, closed
   probability: integer("probability").default(50), // 0-100
