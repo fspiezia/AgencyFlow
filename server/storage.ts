@@ -8,6 +8,7 @@ import {
   calendarEvents,
   emailInteractions,
   automations,
+  automationLogs,
   type User,
   type UpsertUser,
   type Contact,
@@ -25,6 +26,7 @@ import {
   type EmailInteraction,
   type Automation,
   type InsertAutomation,
+  type AutomationLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc } from "drizzle-orm";
@@ -86,6 +88,7 @@ export interface IStorage {
   createAutomation(automation: InsertAutomation): Promise<Automation>;
   updateAutomation(id: string, data: Partial<InsertAutomation>): Promise<Automation>;
   deleteAutomation(id: string): Promise<void>;
+  getAutomationLogs(automationId: string): Promise<AutomationLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -291,6 +294,13 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAutomation(id: string): Promise<void> {
     await db.delete(automations).where(eq(automations.id, id));
+  }
+
+  async getAutomationLogs(automationId: string): Promise<AutomationLog[]> {
+    return await db.select().from(automationLogs)
+      .where(eq(automationLogs.automationId, automationId))
+      .orderBy(desc(automationLogs.executedAt))
+      .limit(50);
   }
 }
 

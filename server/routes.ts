@@ -400,6 +400,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/automations/:id/logs", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const automation = await storage.getAutomation(id);
+      if (!automation || automation.userId !== userId) {
+        return res.status(404).json({ message: "Automation not found" });
+      }
+      const logs = await storage.getAutomationLogs(id);
+      res.json(logs);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

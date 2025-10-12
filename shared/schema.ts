@@ -172,6 +172,17 @@ export const automations = pgTable("automations", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const automationLogs = pgTable("automation_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  automationId: varchar("automation_id").notNull().references(() => automations.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  status: varchar("status").notNull(), // success, error
+  triggerData: jsonb("trigger_data"), // what triggered it
+  actionResult: jsonb("action_result"), // what happened
+  errorMessage: text("error_message"),
+  executedAt: timestamp("executed_at").defaultNow().notNull(),
+});
+
 // ============= RELATIONS =============
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -320,3 +331,5 @@ export type EmailInteraction = typeof emailInteractions.$inferSelect;
 
 export type Automation = typeof automations.$inferSelect;
 export type InsertAutomation = z.infer<typeof insertAutomationSchema>;
+
+export type AutomationLog = typeof automationLogs.$inferSelect;
