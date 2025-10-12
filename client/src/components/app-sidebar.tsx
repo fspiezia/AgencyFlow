@@ -7,7 +7,8 @@ import {
   FolderKanban, 
   Calendar as CalendarIcon, 
   Zap,
-  Receipt
+  Receipt,
+  Mail
 } from "lucide-react";
 import { useLocation } from "wouter";
 import {
@@ -21,6 +22,11 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
+const communicationItems = [
+  { title: "Emails", url: "/emails", icon: Mail },
+  { title: "Calendar", url: "/calendar", icon: CalendarIcon },
+];
+
 const crmItems = [
   { title: "Contacts", url: "/contacts", icon: Users },
   { title: "Companies", url: "/companies", icon: Building2 },
@@ -30,7 +36,6 @@ const crmItems = [
 const workItems = [
   { title: "Tasks", url: "/tasks", icon: CheckSquare },
   { title: "Projects", url: "/projects", icon: FolderKanban },
-  { title: "Calendar", url: "/calendar", icon: CalendarIcon },
   { title: "Invoices", url: "/invoices", icon: Receipt },
 ];
 
@@ -56,6 +61,24 @@ export function AppSidebar() {
                   </a>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Communications</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {communicationItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <a href={item.url} data-testid={`link-${item.title.toLowerCase()}`}>
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

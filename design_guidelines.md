@@ -1,134 +1,128 @@
 # Agency Management Tool - Design Guidelines
 
-## Design Approach: Hybrid System
+## Design Approach: Retool-Inspired Professional UI
 
-**Primary Foundation**: Linear-inspired design system with Notion's content flexibility
-**Rationale**: This is a utility-focused, information-dense productivity tool requiring excellent data visualization, clear hierarchy, and professional aesthetics. Linear's clean approach to complex data paired with Notion's content organization flexibility creates the ideal foundation.
+**Primary Foundation**: Retool's data-focused design system with professional, compact aesthetics
+**Rationale**: This is a utility-focused, information-dense productivity tool requiring excellent data visualization, clear hierarchy, and professional aesthetics. Retool's clean approach to complex data with minimal decoration creates the ideal foundation for an agency management platform.
 
 ## Core Design Principles
 
-1. **Data Clarity Over Decoration**: Every visual element serves information architecture
-2. **Purposeful Density**: Maximize information without overwhelming - smart use of whitespace between dense sections
-3. **Cross-Context Consistency**: Unified design language across CRM, tasks, projects, and calendar modules
+1. **Data First**: Every pixel serves the data - minimal decoration, maximum information
+2. **Compact Density**: Maximize screen real estate with compact, efficient layouts
+3. **Professional Aesthetics**: Clean, dark-themed interface with purposeful color accents
 4. **Action-Oriented**: CTAs and interactive elements are always clearly identifiable
 
 ## Color Palette
 
-**Light Mode**:
-- Primary: 230 60% 30% (deep professional blue)
+**Dark Mode (Primary)**:
+- Background: 222 15% 7% (deep dark gray)
+- Surface: 222 15% 10% (slightly elevated dark)
+- Border: 222 10% 18% (subtle dark borders)
+- Header: 222 20% 12% (darker header background)
+- Text Primary: 0 0% 95% (near white)
+- Text Secondary: 0 0% 70% (muted gray text)
+- Primary Accent: 210 100% 50% (bright blue for actions)
+- Success: 142 70% 45% (green for success states)
+- Warning: 35 85% 55% (amber for warnings)
+- Danger: 0 70% 50% (red for destructive actions)
+
+**Light Mode (Secondary)**:
 - Background: 0 0% 100% (pure white)
-- Surface: 220 20% 98% (subtle cool gray)
+- Surface: 220 20% 98% (subtle gray)
 - Border: 220 15% 90% (soft dividers)
+- Header: 222 20% 15% (dark header even in light mode - Retool style)
 - Text Primary: 220 15% 15% (near black)
 - Text Secondary: 220 10% 45% (medium gray)
-- Success: 142 70% 45% (professional green for deals/completion)
-- Warning: 35 85% 55% (amber for pending items)
-- Accent (sparingly): 260 60% 55% (purple for automation/AI features)
-
-**Dark Mode**:
-- Primary: 230 60% 60% (brightened blue)
-- Background: 220 15% 10% (deep cool gray)
-- Surface: 220 15% 14% (elevated surface)
-- Border: 220 10% 20% (subtle dividers)
-- Text Primary: 220 10% 95% (near white)
-- Text Secondary: 220 8% 65% (muted text)
-- Success: 142 60% 50%
-- Warning: 35 75% 60%
-- Accent: 260 55% 65%
+- Primary Accent: 210 100% 45% (darker blue for light mode)
+- Success: 142 70% 40%
+- Warning: 35 85% 50%
+- Danger: 0 70% 45%
 
 ## Typography
 
 **Font Stack**: 
-- Primary: 'Inter' (via Google Fonts) - excellent for UI and data
-- Monospace: 'JetBrains Mono' (for email snippets, code-like elements)
+- Primary: 'Inter' (via Google Fonts) - clean, professional UI font
+- Monospace: 'JetBrains Mono' (for data, emails, code)
 
-**Type Scale**:
-- Display/Headers: text-2xl to text-3xl, font-semibold (600)
-- Section Titles: text-xl, font-semibold
-- Body/Data: text-sm to text-base, font-normal (400)
-- Labels: text-xs to text-sm, font-medium (500)
-- Captions/Meta: text-xs, font-normal, opacity-70
+**Type Scale** (Compact sizing):
+- Headers: text-lg to text-xl, font-semibold (600)
+- Section Titles: text-base, font-semibold
+- Body/Data: text-sm, font-normal (400)
+- Labels: text-xs, font-medium (500)
+- Captions: text-xs, font-normal, opacity-60
 
 ## Layout System
 
-**Spacing Primitives**: Use Tailwind units of 1, 2, 4, 6, 8, 12, 16
-- Micro spacing: p-1, p-2 (compact UI elements)
-- Component spacing: p-4, p-6, gap-4 (cards, forms)
-- Section spacing: p-8, p-12, mb-8 (major layout divisions)
-- Page margins: p-6 to p-16 (responsive container padding)
+**Spacing Primitives**: Compact spacing following Retool patterns
+- Micro spacing: p-1, p-2 (tight UI)
+- Component spacing: p-3, p-4, gap-3 (cards, forms)
+- Section spacing: p-6, mb-6 (major divisions)
+- Page margins: p-4 to p-8 (compact container padding)
 
-**Grid System**:
-- Dashboard: 12-column responsive grid (grid-cols-1 md:grid-cols-2 lg:grid-cols-12)
-- CRM Tables: Full-width with fixed left column for key info
-- Task Boards: Flexible column widths (min-w-80 for Kanban columns)
-- Calendar: 7-column grid for week view, stacked for mobile
+**Header**:
+- Dark header (bg-[#1a1d24]) with border-b
+- Height: h-12 (compact 48px)
+- Hamburger menu (left), logout button (right)
+- Consistent across light/dark modes
+
+**Sidebar**:
+- Width: w-64 (256px) when expanded
+- Dark background matching Retool's left nav
+- Grouped sections with section headers
+- Icon + label pattern with active states
 
 ## Component Library
 
 ### Navigation
-- **Sidebar**: Fixed left nav (w-64) with collapsible sections for CRM, Projects, Tasks, Calendar, Dashboard
-- Icon + label pattern, active state with subtle background fill and bold primary color
-- Module separators using border-b with border color from palette
+- **Header**: Fixed dark header (h-12) with hamburger toggle and logout
+- **Sidebar**: Collapsible left nav with grouped sections (Emails, CRM, Work, etc.)
+- **Active States**: Primary blue background with white text for active items
 
 ### Data Display
-- **Tables**: Sticky headers, alternating row backgrounds (surface color), hover states with 5% opacity increase
-- **Cards**: Rounded corners (rounded-lg), subtle shadow (shadow-sm), hover lift (hover:shadow-md transition)
-- **Contact Strength Indicator**: Gradient bar or dot indicator (green=strong, amber=moderate, gray=weak) based on email frequency
-- **Deal Pipeline**: Horizontal progress stages with connecting lines, color-coded by deal source
+- **Tables**: Compact rows, sticky headers, hover states
+- **Cards**: Minimal borders, subtle shadows, compact padding (p-3 to p-4)
+- **Status Badges**: Pill-shaped with appropriate colors (success, warning, etc.)
+- **Metrics**: Large numbers with small labels, minimal decoration
 
 ### Forms & Inputs
-- **Input Fields**: Border-2 with border color, rounded-md, focus:ring-2 focus:ring-primary
-- **Select Menus**: Custom styled dropdowns with search capability for CRM fields
-- **Date Pickers**: Calendar popup consistent with calendar view design
-- **Source Selectors**: Pill-style radio buttons or dropdown with icons (LinkedIn icon, email icon, etc.)
+- **Input Fields**: Compact height (h-9), border with focus ring
+- **Select Menus**: Dropdown with search, compact styling
+- **Buttons**: Compact height (h-9), clear primary/secondary hierarchy
+- **Date Pickers**: Compact calendar popup
 
-### Task Management
-- **Kanban Columns**: Vertical flex containers, min-w-80, background surface color, rounded-lg
-- **Task Cards**: White/elevated background, compact padding (p-3), drag handle icon, assignment avatar(s)
-- **View Switcher**: Toggle between Kanban/Table/Calendar views (pill-style tabs)
-
-### Calendar Integration
-- **Calendar Grid**: Clean borders, today highlighted with primary color, events as colored blocks
-- **Event Creation**: Modal overlay with form, ability to link to contact/deal/project via dropdown search
-- **Task Deadlines**: Appear as distinct visual elements (dotted border vs solid for events)
-
-### Automation Builder
-- **Workflow Cards**: If-then visual blocks, connecting lines showing logic flow
-- **Trigger/Action Blocks**: Distinct shapes (rounded rectangle for triggers, hexagon for conditions, rectangle for actions)
-
-### Cross-Linking UI
-- **Link Badges**: Small pills showing connected items (contact name, project name) with remove option
-- **Quick Search**: Universal search (Cmd+K) overlay to link any entity to any other
-
-### Overlays & Modals
-- **Modal Backgrounds**: Backdrop blur with 40% opacity dark overlay
-- **Slide-out Panels**: Right-side drawer (w-96 to w-1/3) for quick views (contact details, deal info)
+### Dashboard Components
+- **Stat Cards**: Minimal design, large number with description
+- **Tables**: Compact rows with alternating backgrounds
+- **Charts**: Clean, minimal decoration, clear data focus
+- **Quick Actions**: Icon buttons with tooltips
 
 ## Interactions & States
 
-- **Hover States**: Subtle background opacity change (5-10%), maintain accessibility
-- **Loading States**: Skeleton screens using surface color with pulse animation for tables/cards
-- **Empty States**: Centered illustration + descriptive text + primary CTA
-- **Drag & Drop**: Visual feedback with opacity reduction and dashed outline on drop zones
-- **Animations**: Minimal - only transitions (150-300ms) for state changes, avoid gratuitous motion
+- **Hover States**: Subtle background change (5% lighter/darker)
+- **Active States**: Primary blue background for selected items
+- **Loading States**: Skeleton screens with pulse animation
+- **Empty States**: Centered text with CTA
+- **Animations**: Minimal - only 150ms transitions
 
-## Dashboard Layout
+## Dashboard Layout (Retool-Inspired)
 
-**Structure**: 
-- Top metrics row: 4 stat cards (active deals, tasks due, contact strength summary, project hours)
-- Middle section: 2-column layout (recent activity feed + upcoming calendar events)
-- Bottom: Deal pipeline visualization + quick action buttons
-- All sections use consistent card pattern with surface background
+**Structure** (Following user's requirements):
+1. **This Week's Priorities**: Tasks due this week, grouped by status
+2. **Active Clients/Projects**: Table view with key metrics
+3. **KPIs Quick View**: Metrics cards with current/target values
+4. **Goals & Experiments**: In-progress items with status
+5. **CEO Time Blocks**: Weekly focus time slots
+6. **Experiments & Idea Park**: Backlog of potential initiatives
 
 ## Responsive Breakpoints
 
-- Mobile (< 768px): Stacked layout, collapsible sidebar to hamburger menu, simplified tables to cards
-- Tablet (768-1024px): 2-column layouts, visible sidebar
-- Desktop (> 1024px): Full multi-column layouts, all features visible
+- Mobile (< 768px): Stacked layout, hamburger menu
+- Tablet (768-1024px): 2-column layouts, collapsible sidebar
+- Desktop (> 1024px): Full multi-column layouts
 
 ## Accessibility
 
-- WCAG AA contrast ratios maintained in both modes
-- Keyboard navigation throughout (focus rings using primary color with 2px offset)
+- WCAG AA contrast ratios maintained
+- Keyboard navigation throughout
+- Focus rings using primary color
 - Screen reader labels on all interactive elements
-- Dark mode toggle accessible in main nav

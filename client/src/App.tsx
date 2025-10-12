@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
+import Emails from "@/pages/emails";
 import Contacts from "@/pages/contacts";
 import Companies from "@/pages/companies";
 import Deals from "@/pages/deals";
@@ -32,6 +33,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/emails" component={Emails} />
       <Route path="/contacts" component={Contacts} />
       <Route path="/companies" component={Companies} />
       <Route path="/deals" component={Deals} />
@@ -62,8 +64,8 @@ function AppContent() {
       <div className="flex h-screen w-full">
         <AppSidebar />
         <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="flex items-center justify-between p-4 border-b bg-background">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
+          <header className="flex items-center justify-between h-12 px-4 border-b bg-[#1a1d24] border-[#2a2d34]">
+            <SidebarTrigger data-testid="button-sidebar-toggle" className="text-white" />
             <div className="flex items-center gap-2">
               <ThemeToggle />
               <Button 
@@ -71,6 +73,7 @@ function AppContent() {
                 size="sm"
                 onClick={() => window.location.href = '/api/logout'}
                 data-testid="button-logout"
+                className="text-white hover:bg-white/10"
               >
                 <LogOut className="h-4 w-4 mr-2" />
                 Logout
@@ -89,7 +92,7 @@ function AppContent() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme="light">
+      <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
           <AppContent />
           <Toaster />

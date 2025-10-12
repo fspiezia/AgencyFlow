@@ -1,0 +1,145 @@
+1️⃣ This Week’s Priorities
+
+Purpose: Quick snapshot of what you need to focus on.
+
+Database: Tasks
+
+View: Board or Table filtered for this week (Due Date within current week)
+
+Properties to show:
+
+Task name
+
+Project / Client (Relation)
+
+Status
+
+Priority
+
+Assignee
+
+Due
+
+Optional view tweak: Group by Status → To do / In progress / Done
+
+2️⃣ Active Clients / Projects
+
+Purpose: Know who’s in play and their current state.
+
+Database: Clients & Projects
+
+View: Table or Gallery
+
+Properties to include:
+
+Client Name
+
+Service Type
+
+Model (Project / Retainer)
+
+Start Date
+
+Hours / Week (helps see workload)
+
+Freelancer (Relation)
+
+Status (Active / Pending / On Hold)
+
+Optional: Embed a Rollup showing # of open tasks per project, so you can see at a glance who needs attention.
+
+3️⃣ KPIs Quick View
+
+Purpose: Keep metrics in front of you without digging into spreadsheets.
+
+Database: Could be a dedicated “Metrics” database or simple linked numbers using inline tables.
+
+Suggested properties:
+
+Metric Name (Sales Pipeline, Active Retainers, Projects in Progress, Hours Used / Available)
+
+Current Value
+
+Target / Goal
+
+Last Updated
+
+Pro tip: You can use Rollups to pull in numbers from Projects or Tasks (e.g., sum of tasks marked Done, hours assigned to freelancers, etc.)
+
+4️⃣ Goals & Experiments in Progress
+
+Purpose: Always see the bigger strategic picture.
+
+Database: Goals & Experiments
+
+View: Table filtered for Status = In Progress + Quarter = Current
+
+Properties to show:
+
+Goal / Experiment
+
+Type (Core / Growth)
+
+KPI / Metric
+
+Owner
+
+Next Review
+
+Optional view: Kanban board grouped by Type (Core vs Growth) → easy visual of what’s active
+
+5️⃣ Weekly CEO Time / Focus Blocks
+
+Purpose: Protect your own strategic time.
+
+Database: Tasks or a dedicated “CEO Agenda” table
+
+Properties:
+
+Task / Focus Name
+
+Duration
+
+Day / Date
+
+Status
+
+Notes
+
+Tip: Use a template button to auto-populate recurring blocks (weekly marketing, pipeline review, strategic thinking).
+
+6️⃣ Experiments & Idea Park
+
+Purpose: Keep track of potential new services, low-code, AI, etc. without losing them.
+
+Database: Experiments / Idea Park
+
+Properties:
+
+Idea Name
+
+Effort / Complexity (Low / Medium / High)
+
+Potential Impact (1–5 scale)
+
+Status (Backlog / Testing / Done / Dropped)
+
+Linked Goal / Experiment (Relation)
+
+7️⃣ Optional Visual Enhancements
+
+Divider headings: separate sections clearly
+
+Emoji icons: quick mental cues (🔥 priorities, 💡 ideas, 🧭 goals)
+
+Linked database inline views: so you don’t leave the page to navigate
+
+🔗 Linking It All Together
+
+Tasks → linked to Projects + Goals → shows “This Week’s Priorities”
+
+Projects → linked to Tasks → shows workload and deadlines
+
+Goals → linked to Tasks → shows progress on strategic initiatives
+
+Experiments → linked to Goals → shows which new things are being tested
