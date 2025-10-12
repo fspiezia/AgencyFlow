@@ -269,7 +269,6 @@ export default function Tasks() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
                                 {contacts?.map((contact) => (
                                   <SelectItem key={contact.id} value={contact.id}>
                                     {contact.name}
@@ -294,7 +293,6 @@ export default function Tasks() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
                                 {deals?.map((deal) => (
                                   <SelectItem key={deal.id} value={deal.id}>
                                     {deal.title}
@@ -319,7 +317,6 @@ export default function Tasks() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
                                 {projects?.map((project) => (
                                   <SelectItem key={project.id} value={project.id}>
                                     {project.name}

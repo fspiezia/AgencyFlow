@@ -177,7 +177,6 @@ export default function Projects() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
                                 {companies?.map((company) => (
                                   <SelectItem key={company.id} value={company.id}>
                                     {company.name}

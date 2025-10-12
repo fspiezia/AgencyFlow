@@ -242,6 +242,7 @@ export const automationsRelations = relations(automations, ({ one }) => ({
 
 export const insertContactSchema = createInsertSchema(contacts).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
   strength: true,
@@ -251,36 +252,42 @@ export const insertContactSchema = createInsertSchema(contacts).omit({
 
 export const insertCompanySchema = createInsertSchema(companies).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
 });
 
 export const insertDealSchema = createInsertSchema(deals).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
 });
 
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
 });
 
 export const insertTaskSchema = createInsertSchema(tasks).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
 });
 
 export const insertCalendarEventSchema = createInsertSchema(calendarEvents).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
 });
 
 export const insertAutomationSchema = createInsertSchema(automations).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
   lastRunAt: true,

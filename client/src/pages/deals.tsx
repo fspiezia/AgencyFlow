@@ -152,7 +152,6 @@ export default function Deals() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="">None</SelectItem>
                             {contacts?.map((contact) => (
                               <SelectItem key={contact.id} value={contact.id}>
                                 {contact.name}
@@ -177,7 +176,6 @@ export default function Deals() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="">None</SelectItem>
                             {companies?.map((company) => (
                               <SelectItem key={company.id} value={company.id}>
                                 {company.name}
