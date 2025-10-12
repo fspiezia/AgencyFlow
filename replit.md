@@ -149,6 +149,7 @@ npm run db:push --force  # Force push schema changes
 - 2025-01-12: Fixed critical security issues - added multi-tenant isolation with userId verification
 - 2025-01-12: Implemented contact strength analysis feature with Gmail integration
 - 2025-01-12: Verified all update/delete endpoints properly verify resource ownership
+- 2025-01-12: **FINAL FIXES** - Fixed all POST endpoints to inject userId after validation (prevents Zod stripping); added numeric coercion (z.coerce.number) for HTML number inputs; comprehensive e2e testing confirmed all creation flows work properly
 
 ## User Preferences
 - Professional Linear-inspired design aesthetic
