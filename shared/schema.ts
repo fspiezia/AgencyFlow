@@ -262,6 +262,9 @@ export const insertDealSchema = createInsertSchema(deals).omit({
   userId: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  value: z.coerce.number().optional(),
+  probability: z.coerce.number().optional(),
 });
 
 export const insertProjectSchema = createInsertSchema(projects).omit({

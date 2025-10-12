@@ -44,8 +44,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/contacts", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const validated = insertContactSchema.parse({ ...req.body, userId });
-      const contact = await storage.createContact(validated);
+      const validated = insertContactSchema.parse(req.body);
+      const contact = await storage.createContact({ ...validated, userId });
       res.json(contact);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -81,8 +81,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/companies", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const validated = insertCompanySchema.parse({ ...req.body, userId });
-      const company = await storage.createCompany(validated);
+      const validated = insertCompanySchema.parse(req.body);
+      const company = await storage.createCompany({ ...validated, userId });
       res.json(company);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -103,8 +103,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/deals", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const validated = insertDealSchema.parse({ ...req.body, userId });
-      const deal = await storage.createDeal(validated);
+      const validated = insertDealSchema.parse(req.body);
+      const deal = await storage.createDeal({ ...validated, userId });
       res.json(deal);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -140,8 +140,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/projects", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const validated = insertProjectSchema.parse({ ...req.body, userId });
-      const project = await storage.createProject(validated);
+      const validated = insertProjectSchema.parse(req.body);
+      const project = await storage.createProject({ ...validated, userId });
       res.json(project);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -162,8 +162,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/tasks", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const validated = insertTaskSchema.parse({ ...req.body, userId });
-      const task = await storage.createTask(validated);
+      const validated = insertTaskSchema.parse(req.body);
+      const task = await storage.createTask({ ...validated, userId });
       res.json(task);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -199,8 +199,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/calendar/events", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const validated = insertCalendarEventSchema.parse({ ...req.body, userId });
-      const event = await storage.createCalendarEvent(validated);
+      const validated = insertCalendarEventSchema.parse(req.body);
+      const event = await storage.createCalendarEvent({ ...validated, userId });
       res.json(event);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -377,8 +377,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/automations", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const validated = insertAutomationSchema.parse({ ...req.body, userId });
-      const automation = await storage.createAutomation(validated);
+      const validated = insertAutomationSchema.parse(req.body);
+      const automation = await storage.createAutomation({ ...validated, userId });
       res.json(automation);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
