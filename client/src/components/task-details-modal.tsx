@@ -44,11 +44,7 @@ export function TaskDetailsModal({
 
   const updateTaskMutation = useMutation({
     mutationFn: async ({ field, value }: { field: string; value: any }) => {
-      return apiRequest(`/api/tasks/${task?.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ [field]: value }),
-        headers: { "Content-Type": "application/json" },
-      });
+      return apiRequest("PATCH", `/api/tasks/${task?.id}`, { [field]: value });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
@@ -68,11 +64,7 @@ export function TaskDetailsModal({
 
   const addCommentMutation = useMutation({
     mutationFn: async (content: string) => {
-      return apiRequest(`/api/tasks/${task?.id}/comments`, {
-        method: "POST",
-        body: JSON.stringify({ taskId: task?.id, content }),
-        headers: { "Content-Type": "application/json" },
-      });
+      return apiRequest("POST", `/api/tasks/${task?.id}/comments`, { taskId: task?.id, content });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", task?.id, "comments"] });
