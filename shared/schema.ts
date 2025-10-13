@@ -117,11 +117,21 @@ export const tasks = pgTable("tasks", {
   status: varchar("status").notNull().default('todo'), // todo, in_progress, done
   priority: varchar("priority").default('medium'), // low, medium, high
   dueDate: timestamp("due_date"),
+  assignedUserId: varchar("assigned_user_id").references(() => users.id, { onDelete: 'set null' }),
   // Cross-linking fields
   contactId: varchar("contact_id").references(() => contacts.id, { onDelete: 'set null' }),
   dealId: varchar("deal_id").references(() => deals.id, { onDelete: 'set null' }),
   projectId: varchar("project_id").references(() => projects.id, { onDelete: 'set null' }),
   position: integer("position").default(0), // for ordering in kanban
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const taskComments = pgTable("task_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  content: text("content").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -247,11 +257,18 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   calendarEvents: many(calendarEvents),
 }));
 
-export const tasksRelations = relations(tasks, ({ one }) => ({
+export const tasksRelations = relations(tasks, ({ one, many }) => ({
   user: one(users, { fields: [tasks.userId], references: [users.id] }),
+  assignedUser: one(users, { fields: [tasks.assignedUserId], references: [users.id] }),
   contact: one(contacts, { fields: [tasks.contactId], references: [contacts.id] }),
   deal: one(deals, { fields: [tasks.dealId], references: [deals.id] }),
   project: one(projects, { fields: [tasks.projectId], references: [projects.id] }),
+  comments: many(taskComments),
+}));
+
+export const taskCommentsRelations = relations(taskComments, ({ one }) => ({
+  task: one(tasks, { fields: [taskComments.taskId], references: [tasks.id] }),
+  user: one(users, { fields: [taskComments.userId], references: [users.id] }),
 }));
 
 export const calendarEventsRelations = relations(calendarEvents, ({ one }) => ({
@@ -313,6 +330,13 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   updatedAt: true,
 });
 
+export const insertTaskCommentSchema = createInsertSchema(taskComments).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertCalendarEventSchema = createInsertSchema(calendarEvents).omit({
   id: true,
   userId: true,
@@ -344,6 +368,9 @@ export type InsertProject = z.infer<typeof insertProjectSchema>;
 
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
+
+export type TaskComment = typeof taskComments.$inferSelect;
+export type InsertTaskComment = z.infer<typeof insertTaskCommentSchema>;
 
 export type CalendarEvent = typeof calendarEvents.$inferSelect;
 export type InsertCalendarEvent = z.infer<typeof insertCalendarEventSchema>;
