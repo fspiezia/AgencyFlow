@@ -11,6 +11,7 @@ import {
   insertDealSchema,
   insertProjectSchema,
   insertTaskSchema,
+  insertTaskCommentSchema,
   insertCalendarEventSchema,
   insertAutomationSchema,
   insertInvoiceSchema,
@@ -304,6 +305,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const task = await storage.updateTask(id, req.body);
       res.json(task);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Task comment routes
+  app.get("/api/tasks/:id/comments", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const task = await storage.getTask(id);
+      if (!task || task.userId !== userId) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      const comments = await storage.getTaskComments(id);
+      res.json(comments);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/tasks/:id/comments", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const task = await storage.getTask(id);
+      if (!task || task.userId !== userId) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      const validated = insertTaskCommentSchema.parse(req.body);
+      const comment = await storage.createTaskComment({ ...validated, userId });
+      res.json(comment);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }

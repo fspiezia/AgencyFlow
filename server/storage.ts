@@ -5,6 +5,7 @@ import {
   deals,
   projects,
   tasks,
+  taskComments,
   calendarEvents,
   emailInteractions,
   automations,
@@ -22,6 +23,8 @@ import {
   type InsertProject,
   type Task,
   type InsertTask,
+  type TaskComment,
+  type InsertTaskComment,
   type CalendarEvent,
   type InsertCalendarEvent,
   type EmailInteraction,
@@ -73,6 +76,10 @@ export interface IStorage {
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, data: Partial<InsertTask>): Promise<Task>;
   deleteTask(id: string): Promise<void>;
+  
+  // Task comment operations
+  getTaskComments(taskId: string): Promise<TaskComment[]>;
+  createTaskComment(comment: InsertTaskComment): Promise<TaskComment>;
   
   // Calendar operations
   getCalendarEvents(userId: string): Promise<CalendarEvent[]>;
@@ -241,6 +248,16 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTask(id: string): Promise<void> {
     await db.delete(tasks).where(eq(tasks.id, id));
+  }
+
+  // Task comment operations
+  async getTaskComments(taskId: string): Promise<TaskComment[]> {
+    return await db.select().from(taskComments).where(eq(taskComments.taskId, taskId)).orderBy(desc(taskComments.createdAt));
+  }
+
+  async createTaskComment(comment: InsertTaskComment): Promise<TaskComment> {
+    const [newComment] = await db.insert(taskComments).values(comment).returning();
+    return newComment;
   }
 
   // Calendar operations
