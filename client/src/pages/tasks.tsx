@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTaskSchema } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { TaskDetailsModal } from "@/components/task-details-modal";
 
 export default function Tasks() {
   const [open, setOpen] = useState(false);
@@ -53,10 +54,6 @@ export default function Tasks() {
       dealId: "",
       projectId: "",
     },
-  });
-
-  const detailForm = useForm<InsertTask>({
-    resolver: zodResolver(insertTaskSchema),
   });
 
   const createMutation = useMutation({
@@ -113,44 +110,6 @@ export default function Tasks() {
     },
   });
 
-  const updateTaskMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<InsertTask> }) => {
-      const cleanData = {
-        ...data,
-        contactId: data.contactId || null,
-        dealId: data.dealId || null,
-        projectId: data.projectId || null,
-        dueDate: data.dueDate || null,
-      };
-      return await apiRequest("PATCH", `/api/tasks/${id}`, cleanData);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      setDetailDialogOpen(false);
-      setSelectedTask(null);
-      toast({
-        title: "Success",
-        description: "Task updated successfully",
-      });
-    },
-    onError: (error: Error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => window.location.href = "/api/login", 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
   const tasksByStatus = {
     todo: tasks?.filter(t => t.status === 'todo') || [],
     in_progress: tasks?.filter(t => t.status === 'in_progress') || [],
@@ -168,16 +127,6 @@ export default function Tasks() {
 
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);
-    detailForm.reset({
-      title: task.title,
-      description: task.description || "",
-      status: task.status,
-      priority: task.priority || "medium",
-      contactId: task.contactId || "",
-      dealId: task.dealId || "",
-      projectId: task.projectId || "",
-      dueDate: task.dueDate || null,
-    });
     setDetailDialogOpen(true);
   };
 
@@ -544,207 +493,15 @@ export default function Tasks() {
         </Card>
       )}
 
-      {/* Task Detail/Edit Dialog */}
-      <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit Task</DialogTitle>
-          </DialogHeader>
-          {selectedTask && (
-            <Form {...detailForm}>
-              <form onSubmit={detailForm.handleSubmit((data) => {
-                updateTaskMutation.mutate({ id: selectedTask.id, data });
-              })} className="space-y-4">
-                <FormField
-                  control={detailForm.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Task Title *</FormLabel>
-                      <FormControl>
-                        <Input {...field} data-testid="input-edit-task-title" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={detailForm.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} value={field.value || ""} rows={4} data-testid="input-edit-task-description" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={detailForm.control}
-                    name="status"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Status *</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger data-testid="select-edit-task-status">
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="todo">To Do</SelectItem>
-                            <SelectItem value="in_progress">In Progress</SelectItem>
-                            <SelectItem value="done">Done</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={detailForm.control}
-                    name="priority"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Priority</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value || "medium"}>
-                          <FormControl>
-                            <SelectTrigger data-testid="select-edit-task-priority">
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="low">Low</SelectItem>
-                            <SelectItem value="medium">Medium</SelectItem>
-                            <SelectItem value="high">High</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={detailForm.control}
-                  name="dueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Due Date</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="datetime-local" 
-                          {...field} 
-                          value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ""} 
-                          onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value).toISOString() : null)}
-                          data-testid="input-edit-task-due-date" 
-                          className="text-base"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="space-y-4 border-t pt-4">
-                  <h3 className="text-sm font-medium">Linked To</h3>
-                  <div className="grid grid-cols-3 gap-4">
-                    <FormField
-                      control={detailForm.control}
-                      name="contactId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Contact</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
-                            <FormControl>
-                              <SelectTrigger data-testid="select-edit-task-contact">
-                                <SelectValue placeholder="None" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="">None</SelectItem>
-                              {contacts?.map((contact) => (
-                                <SelectItem key={contact.id} value={contact.id}>
-                                  {contact.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={detailForm.control}
-                      name="dealId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Deal</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
-                            <FormControl>
-                              <SelectTrigger data-testid="select-edit-task-deal">
-                                <SelectValue placeholder="None" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="">None</SelectItem>
-                              {deals?.map((deal) => (
-                                <SelectItem key={deal.id} value={deal.id}>
-                                  {deal.title}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={detailForm.control}
-                      name="projectId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Project</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
-                            <FormControl>
-                              <SelectTrigger data-testid="select-edit-task-project">
-                                <SelectValue placeholder="None" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="">None</SelectItem>
-                              {projects?.map((project) => (
-                                <SelectItem key={project.id} value={project.id}>
-                                  {project.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setDetailDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={updateTaskMutation.isPending} data-testid="button-update-task">
-                    {updateTaskMutation.isPending ? "Saving..." : "Save Changes"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Task Details Modal with Comments */}
+      <TaskDetailsModal
+        task={selectedTask}
+        open={detailDialogOpen}
+        onOpenChange={setDetailDialogOpen}
+        contacts={contacts?.map(c => ({ id: c.id, name: c.name }))}
+        deals={deals?.map(d => ({ id: d.id, title: d.title }))}
+        projects={projects?.map(p => ({ id: p.id, name: p.name }))}
+      />
     </div>
   );
 }
