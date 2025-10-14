@@ -3,11 +3,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EditableText } from "@/components/editable-text";
-import { Calendar, User, MessageSquare, Clock } from "lucide-react";
+import { Calendar, User, MessageSquare, Clock, X } from "lucide-react";
 import { Task, TaskComment, User as UserType } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -135,24 +137,57 @@ export function TaskDetailsModal({
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Task Metadata */}
-          <div className="flex flex-wrap gap-3">
-            <Badge
-              variant="outline"
-              className={`capitalize ${getPriorityColor(task.priority)}`}
-              data-testid="badge-priority"
-            >
-              {task.priority || "medium"} priority
-            </Badge>
-            <Badge variant="secondary" className="capitalize" data-testid="badge-status">
-              {task.status.replace("_", " ")}
-            </Badge>
-            {task.dueDate && (
-              <Badge variant="outline" className="gap-1" data-testid="badge-due-date">
-                <Calendar className="h-3 w-3" />
-                {format(new Date(task.dueDate), "MMM d, yyyy")}
-              </Badge>
-            )}
+          {/* Task Metadata - Editable Fields */}
+          <div className="grid grid-cols-2 gap-4">
+            {/* Status */}
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Status</label>
+              <Select
+                value={task.status}
+                onValueChange={(value) => updateTaskMutation.mutate({ field: "status", value })}
+              >
+                <SelectTrigger data-testid="select-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todo">To Do</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="done">Done</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Priority */}
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Priority</label>
+              <Select
+                value={task.priority || "medium"}
+                onValueChange={(value) => updateTaskMutation.mutate({ field: "priority", value })}
+              >
+                <SelectTrigger data-testid="select-priority">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Due Date */}
+            <div className="col-span-2">
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Due Date</label>
+              <Input
+                type="datetime-local"
+                value={task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : ""}
+                onChange={(e) => {
+                  const value = e.target.value ? new Date(e.target.value).toISOString() : null;
+                  updateTaskMutation.mutate({ field: "dueDate", value });
+                }}
+                data-testid="input-due-date"
+              />
+            </div>
           </div>
 
           {/* Description */}
@@ -169,37 +204,80 @@ export function TaskDetailsModal({
             />
           </div>
 
-          {/* Assigned User */}
-          {task.assignedUserId && (
-            <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm">Assigned to task owner</span>
-            </div>
-          )}
+          {/* Linked Items - Editable */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">Linked Items</h3>
+            <div className="grid grid-cols-3 gap-4">
+              {/* Contact */}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Contact</label>
+                <Select
+                  value={task.contactId || "none"}
+                  onValueChange={(value) => {
+                    updateTaskMutation.mutate({ field: "contactId", value: value === "none" ? null : value });
+                  }}
+                >
+                  <SelectTrigger data-testid="select-contact">
+                    <SelectValue placeholder="None" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    {contacts.map((contact) => (
+                      <SelectItem key={contact.id} value={contact.id}>
+                        {contact.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-          {/* Linked Items */}
-          {(task.contactId || task.dealId || task.projectId) && (
-            <div>
-              <h3 className="text-sm font-medium mb-2">Linked to</h3>
-              <div className="space-y-1 text-sm text-muted-foreground">
-                {task.contactId && (
-                  <div data-testid="linked-contact">
-                    📧 {contacts.find((c) => c.id === task.contactId)?.name}
-                  </div>
-                )}
-                {task.dealId && (
-                  <div data-testid="linked-deal">
-                    💼 {deals.find((d) => d.id === task.dealId)?.title}
-                  </div>
-                )}
-                {task.projectId && (
-                  <div data-testid="linked-project">
-                    📁 {projects.find((p) => p.id === task.projectId)?.name}
-                  </div>
-                )}
+              {/* Deal */}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Deal</label>
+                <Select
+                  value={task.dealId || "none"}
+                  onValueChange={(value) => {
+                    updateTaskMutation.mutate({ field: "dealId", value: value === "none" ? null : value });
+                  }}
+                >
+                  <SelectTrigger data-testid="select-deal">
+                    <SelectValue placeholder="None" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    {deals.map((deal) => (
+                      <SelectItem key={deal.id} value={deal.id}>
+                        {deal.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Project */}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Project</label>
+                <Select
+                  value={task.projectId || "none"}
+                  onValueChange={(value) => {
+                    updateTaskMutation.mutate({ field: "projectId", value: value === "none" ? null : value });
+                  }}
+                >
+                  <SelectTrigger data-testid="select-project">
+                    <SelectValue placeholder="None" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    {projects.map((project) => (
+                      <SelectItem key={project.id} value={project.id}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          )}
+          </div>
 
           <Separator />
 
