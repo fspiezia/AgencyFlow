@@ -19,6 +19,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTaskSchema } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { TaskDetailsModal } from "@/components/task-details-modal";
+import { EditableText } from "@/components/editable-text";
 
 export default function Tasks() {
   const [open, setOpen] = useState(false);
@@ -129,6 +130,27 @@ export default function Tasks() {
     setSelectedTask(task);
     setDetailDialogOpen(true);
   };
+
+  const updateTaskTitleMutation = useMutation({
+    mutationFn: async ({ id, title }: { id: string; title: string }) => {
+      return apiRequest("PATCH", `/api/tasks/${id}`, { title });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({
+        title: "Task updated",
+        description: "Task title has been updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) return;
+      toast({
+        title: "Failed to update task",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   return (
     <div className="p-6 space-y-6">
@@ -384,7 +406,17 @@ export default function Tasks() {
                     >
                       <CardHeader className="p-4 pb-2">
                         <div className="flex items-start justify-between gap-2">
-                          <CardTitle className="text-sm font-medium flex-1">{task.title}</CardTitle>
+                          <div 
+                            className="flex-1" 
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <EditableText
+                              value={task.title}
+                              onSave={(newTitle) => updateTaskTitleMutation.mutate({ id: task.id, title: newTitle })}
+                              className="text-sm font-medium"
+                              data-testid={`input-task-title-${task.id}`}
+                            />
+                          </div>
                           {task.dueDate && (
                             <Badge variant="secondary" className="text-xs shrink-0">
                               <CalendarIcon className="h-3 w-3 mr-1" />
