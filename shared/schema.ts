@@ -214,6 +214,19 @@ export const invoices = pgTable("invoices", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// ============= TIME TRACKING TABLES =============
+
+export const projectTimeEntries = pgTable("project_time_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  weekStartDate: date("week_start_date").notNull(), // Monday of the week
+  hoursWorked: integer("hours_worked").notNull().default(0), // hours worked that week
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // ============= RELATIONS =============
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -224,6 +237,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   tasks: many(tasks),
   calendarEvents: many(calendarEvents),
   automations: many(automations),
+  projectTimeEntries: many(projectTimeEntries),
 }));
 
 export const contactsRelations = relations(contacts, ({ one, many }) => ({
@@ -255,6 +269,12 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   company: one(companies, { fields: [projects.companyId], references: [companies.id] }),
   tasks: many(tasks),
   calendarEvents: many(calendarEvents),
+  timeEntries: many(projectTimeEntries),
+}));
+
+export const projectTimeEntriesRelations = relations(projectTimeEntries, ({ one }) => ({
+  project: one(projects, { fields: [projectTimeEntries.projectId], references: [projects.id] }),
+  user: one(users, { fields: [projectTimeEntries.userId], references: [users.id] }),
 }));
 
 export const tasksRelations = relations(tasks, ({ one, many }) => ({
@@ -392,3 +412,13 @@ export const insertInvoiceSchema = createInsertSchema(invoices).omit({
 
 export type Invoice = typeof invoices.$inferSelect;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+
+export const insertProjectTimeEntrySchema = createInsertSchema(projectTimeEntries).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type ProjectTimeEntry = typeof projectTimeEntries.$inferSelect;
+export type InsertProjectTimeEntry = z.infer<typeof insertProjectTimeEntrySchema>;
