@@ -26,6 +26,8 @@ export default function Tasks() {
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [view, setView] = useState<"kanban" | "table" | "calendar">("kanban");
+  const [addingTaskToColumn, setAddingTaskToColumn] = useState<string | null>(null);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
   const { toast } = useToast();
 
   const { data: tasks, isLoading } = useQuery<Task[]>({
@@ -151,6 +153,34 @@ export default function Tasks() {
       });
     },
   });
+
+  const createQuickTaskMutation = useMutation({
+    mutationFn: async ({ title, status }: { title: string; status: string }) => {
+      return apiRequest("POST", "/api/tasks", { title, status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      setAddingTaskToColumn(null);
+      setNewTaskTitle("");
+      toast({
+        title: "Task created",
+        description: "New task has been added successfully",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) return;
+      toast({
+        title: "Failed to create task",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleQuickAddTask = (status: string) => {
+    if (!newTaskTitle.trim()) return;
+    createQuickTaskMutation.mutate({ title: newTaskTitle, status });
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -390,7 +420,7 @@ export default function Tasks() {
                     <Skeleton className="h-24 w-full" />
                     <Skeleton className="h-24 w-full" />
                   </>
-                ) : statusTasks.length === 0 ? (
+                ) : statusTasks.length === 0 && addingTaskToColumn !== status ? (
                   <Card className="bg-muted/50">
                     <CardContent className="p-6 text-center text-sm text-muted-foreground">
                       No tasks
@@ -444,6 +474,61 @@ export default function Tasks() {
                       </CardContent>
                     </Card>
                   ))
+                )}
+                
+                {/* Quick Add Task */}
+                {addingTaskToColumn === status ? (
+                  <Card className="border-dashed">
+                    <CardContent className="p-3">
+                      <Input
+                        autoFocus
+                        placeholder="Enter task title..."
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleQuickAddTask(status);
+                          } else if (e.key === 'Escape') {
+                            setAddingTaskToColumn(null);
+                            setNewTaskTitle("");
+                          }
+                        }}
+                        data-testid={`input-quick-add-${status}`}
+                        className="mb-2"
+                      />
+                      <div className="flex gap-2">
+                        <Button 
+                          size="sm" 
+                          onClick={() => handleQuickAddTask(status)}
+                          disabled={createQuickTaskMutation.isPending || !newTaskTitle.trim()}
+                          data-testid={`button-save-quick-${status}`}
+                        >
+                          {createQuickTaskMutation.isPending ? "Adding..." : "Add Task"}
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => {
+                            setAddingTaskToColumn(null);
+                            setNewTaskTitle("");
+                          }}
+                          data-testid={`button-cancel-quick-${status}`}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start text-muted-foreground hover-elevate"
+                    onClick={() => setAddingTaskToColumn(status)}
+                    data-testid={`button-add-task-${status}`}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Task
+                  </Button>
                 )}
               </div>
             </div>
