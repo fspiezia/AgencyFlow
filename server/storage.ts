@@ -11,6 +11,7 @@ import {
   automations,
   automationLogs,
   invoices,
+  projectTimeEntries,
   type User,
   type UpsertUser,
   type Contact,
@@ -33,6 +34,8 @@ import {
   type AutomationLog,
   type Invoice,
   type InsertInvoice,
+  type ProjectTimeEntry,
+  type InsertProjectTimeEntry,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc } from "drizzle-orm";
@@ -106,6 +109,14 @@ export interface IStorage {
   createInvoice(invoice: InsertInvoice): Promise<Invoice>;
   updateInvoice(id: string, data: Partial<InsertInvoice>): Promise<Invoice>;
   deleteInvoice(id: string): Promise<void>;
+
+  // Time tracking operations
+  getProjectTimeEntries(projectId: string): Promise<ProjectTimeEntry[]>;
+  getProjectTimeEntry(id: string): Promise<ProjectTimeEntry | undefined>;
+  createProjectTimeEntry(entry: InsertProjectTimeEntry): Promise<ProjectTimeEntry>;
+  updateProjectTimeEntry(id: string, data: Partial<InsertProjectTimeEntry>): Promise<ProjectTimeEntry>;
+  deleteProjectTimeEntry(id: string): Promise<void>;
+  getCurrentWeekHours(projectId: string, weekStartDate: string): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -354,6 +365,41 @@ export class DatabaseStorage implements IStorage {
 
   async deleteInvoice(id: string): Promise<void> {
     await db.delete(invoices).where(eq(invoices.id, id));
+  }
+
+  // Time tracking operations
+  async getProjectTimeEntries(projectId: string): Promise<ProjectTimeEntry[]> {
+    return await db.select().from(projectTimeEntries)
+      .where(eq(projectTimeEntries.projectId, projectId))
+      .orderBy(desc(projectTimeEntries.weekStartDate));
+  }
+
+  async getProjectTimeEntry(id: string): Promise<ProjectTimeEntry | undefined> {
+    const [entry] = await db.select().from(projectTimeEntries).where(eq(projectTimeEntries.id, id));
+    return entry;
+  }
+
+  async createProjectTimeEntry(entry: InsertProjectTimeEntry): Promise<ProjectTimeEntry> {
+    const [newEntry] = await db.insert(projectTimeEntries).values(entry).returning();
+    return newEntry;
+  }
+
+  async updateProjectTimeEntry(id: string, data: Partial<InsertProjectTimeEntry>): Promise<ProjectTimeEntry> {
+    const [updated] = await db.update(projectTimeEntries).set({ ...data, updatedAt: new Date() }).where(eq(projectTimeEntries.id, id)).returning();
+    return updated;
+  }
+
+  async deleteProjectTimeEntry(id: string): Promise<void> {
+    await db.delete(projectTimeEntries).where(eq(projectTimeEntries.id, id));
+  }
+
+  async getCurrentWeekHours(projectId: string, weekStartDate: string): Promise<number> {
+    const [entry] = await db.select().from(projectTimeEntries)
+      .where(and(
+        eq(projectTimeEntries.projectId, projectId),
+        eq(projectTimeEntries.weekStartDate, weekStartDate)
+      ));
+    return entry?.hoursWorked || 0;
   }
 }
 
