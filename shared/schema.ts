@@ -166,6 +166,28 @@ export const emailInteractions = pgTable("email_interactions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Unified inbox - stores emails from Gmail and Outlook
+export const emails = pgTable("emails", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  messageId: varchar("message_id").notNull(), // Gmail/Outlook message ID
+  threadId: varchar("thread_id"),
+  source: varchar("source").notNull(), // gmail, outlook
+  senderName: varchar("sender_name"),
+  senderEmail: varchar("sender_email").notNull(),
+  subject: varchar("subject"),
+  preview: text("preview"), // snippet/preview text
+  bodyText: text("body_text"), // plain text body
+  bodyHtml: text("body_html"), // html body
+  receivedAt: timestamp("received_at").notNull(),
+  isRead: boolean("is_read").default(false),
+  isImportant: boolean("is_important").default(false),
+  isArchived: boolean("is_archived").default(false),
+  labels: text("labels").array(), // Gmail labels
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // ============= AUTOMATION TABLES =============
 
 export const automations = pgTable("automations", {
@@ -236,6 +258,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   projects: many(projects),
   tasks: many(tasks),
   calendarEvents: many(calendarEvents),
+  emails: many(emails),
   automations: many(automations),
   projectTimeEntries: many(projectTimeEntries),
 }));
@@ -301,6 +324,10 @@ export const calendarEventsRelations = relations(calendarEvents, ({ one }) => ({
 export const emailInteractionsRelations = relations(emailInteractions, ({ one }) => ({
   user: one(users, { fields: [emailInteractions.userId], references: [users.id] }),
   contact: one(contacts, { fields: [emailInteractions.contactId], references: [contacts.id] }),
+}));
+
+export const emailsRelations = relations(emails, ({ one }) => ({
+  user: one(users, { fields: [emails.userId], references: [users.id] }),
 }));
 
 export const automationsRelations = relations(automations, ({ one }) => ({
@@ -396,6 +423,16 @@ export type CalendarEvent = typeof calendarEvents.$inferSelect;
 export type InsertCalendarEvent = z.infer<typeof insertCalendarEventSchema>;
 
 export type EmailInteraction = typeof emailInteractions.$inferSelect;
+
+export const insertEmailSchema = createInsertSchema(emails).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type Email = typeof emails.$inferSelect;
+export type InsertEmail = z.infer<typeof insertEmailSchema>;
 
 export type Automation = typeof automations.$inferSelect;
 export type InsertAutomation = z.infer<typeof insertAutomationSchema>;
