@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
-import Emails from "@/pages/emails";
+import Mail from "@/pages/mail";
 import Contacts from "@/pages/contacts";
 import Companies from "@/pages/companies";
 import Deals from "@/pages/deals";
@@ -33,7 +33,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
-      <Route path="/emails" component={Emails} />
+      <Route path="/mail" component={Mail} />
       <Route path="/contacts" component={Contacts} />
       <Route path="/companies" component={Companies} />
       <Route path="/deals" component={Deals} />

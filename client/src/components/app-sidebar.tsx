@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/sidebar";
 
 const communicationItems = [
-  { title: "Emails", url: "/emails", icon: Mail },
+  { title: "Mail", url: "/mail", icon: Mail },
   { title: "Calendar", url: "/calendar", icon: CalendarIcon },
 ];
 

@@ -8,6 +8,7 @@ import {
   taskComments,
   calendarEvents,
   emailInteractions,
+  emails,
   automations,
   automationLogs,
   invoices,
@@ -29,6 +30,8 @@ import {
   type CalendarEvent,
   type InsertCalendarEvent,
   type EmailInteraction,
+  type Email,
+  type InsertEmail,
   type Automation,
   type InsertAutomation,
   type AutomationLog,
@@ -94,6 +97,17 @@ export interface IStorage {
   // Email interaction operations
   getEmailInteractions(userId: string, contactId?: string): Promise<EmailInteraction[]>;
   createEmailInteraction(interaction: Partial<EmailInteraction>): Promise<EmailInteraction>;
+  
+  // Email operations (unified inbox)
+  getEmails(userId: string, options?: { source?: string; isArchived?: boolean }): Promise<Email[]>;
+  getEmail(id: string): Promise<Email | undefined>;
+  getEmailByMessageId(messageId: string, userId: string): Promise<Email | undefined>;
+  createEmail(email: InsertEmail): Promise<Email>;
+  updateEmail(id: string, data: Partial<InsertEmail>): Promise<Email>;
+  deleteEmail(id: string): Promise<void>;
+  markEmailAsRead(id: string, isRead: boolean): Promise<Email>;
+  markEmailAsImportant(id: string, isImportant: boolean): Promise<Email>;
+  archiveEmail(id: string, isArchived: boolean): Promise<Email>;
   
   // Automation operations
   getAutomations(userId: string): Promise<Automation[]>;
@@ -308,6 +322,75 @@ export class DatabaseStorage implements IStorage {
   async createEmailInteraction(interaction: Partial<EmailInteraction>): Promise<EmailInteraction> {
     const [newInteraction] = await db.insert(emailInteractions).values(interaction as any).returning();
     return newInteraction;
+  }
+
+  // Email operations (unified inbox)
+  async getEmails(userId: string, options?: { source?: string; isArchived?: boolean }): Promise<Email[]> {
+    const conditions = [eq(emails.userId, userId)];
+    
+    if (options?.source) {
+      conditions.push(eq(emails.source, options.source));
+    }
+    
+    if (options?.isArchived !== undefined) {
+      conditions.push(eq(emails.isArchived, options.isArchived));
+    }
+    
+    return await db.select().from(emails)
+      .where(and(...conditions))
+      .orderBy(desc(emails.receivedAt));
+  }
+
+  async getEmail(id: string): Promise<Email | undefined> {
+    const [email] = await db.select().from(emails).where(eq(emails.id, id));
+    return email;
+  }
+
+  async getEmailByMessageId(messageId: string, userId: string): Promise<Email | undefined> {
+    const [email] = await db.select().from(emails)
+      .where(and(eq(emails.messageId, messageId), eq(emails.userId, userId)));
+    return email;
+  }
+
+  async createEmail(email: InsertEmail): Promise<Email> {
+    const [newEmail] = await db.insert(emails).values(email).returning();
+    return newEmail;
+  }
+
+  async updateEmail(id: string, data: Partial<InsertEmail>): Promise<Email> {
+    const [updated] = await db.update(emails)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(emails.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteEmail(id: string): Promise<void> {
+    await db.delete(emails).where(eq(emails.id, id));
+  }
+
+  async markEmailAsRead(id: string, isRead: boolean): Promise<Email> {
+    const [updated] = await db.update(emails)
+      .set({ isRead, updatedAt: new Date() })
+      .where(eq(emails.id, id))
+      .returning();
+    return updated;
+  }
+
+  async markEmailAsImportant(id: string, isImportant: boolean): Promise<Email> {
+    const [updated] = await db.update(emails)
+      .set({ isImportant, updatedAt: new Date() })
+      .where(eq(emails.id, id))
+      .returning();
+    return updated;
+  }
+
+  async archiveEmail(id: string, isArchived: boolean): Promise<Email> {
+    const [updated] = await db.update(emails)
+      .set({ isArchived, updatedAt: new Date() })
+      .where(eq(emails.id, id))
+      .returning();
+    return updated;
   }
 
   // Automation operations

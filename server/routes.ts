@@ -520,6 +520,220 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Unified Inbox routes
+  app.get("/api/inbox", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { source, isArchived } = req.query;
+      
+      const options: any = {};
+      if (source) options.source = source;
+      if (isArchived !== undefined) options.isArchived = isArchived === 'true';
+      
+      const emails = await storage.getEmails(userId, options);
+      res.json(emails);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/inbox/sync", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const gmail = await getUncachableGmailClient();
+      
+      const response = await gmail.users.messages.list({
+        userId: 'me',
+        maxResults: 50,
+      });
+
+      const messages = response.data.messages || [];
+      let syncedCount = 0;
+
+      for (const msg of messages) {
+        if (msg.id) {
+          const existing = await storage.getEmailByMessageId(msg.id, userId);
+          if (existing) continue;
+
+          const detail = await gmail.users.messages.get({
+            userId: 'me',
+            id: msg.id,
+            format: 'full',
+          });
+
+          const headers = detail.data.payload?.headers || [];
+          const getHeader = (name: string) => headers.find(h => h.name?.toLowerCase() === name.toLowerCase())?.value || '';
+          
+          const from = getHeader('from');
+          const fromMatch = from.match(/(?:"?([^"]*)"?\s)?(?:<?(.+@[^>]+)>?)/);
+          const senderName = fromMatch?.[1]?.trim() || fromMatch?.[2]?.split('@')[0] || 'Unknown';
+          const senderEmail = fromMatch?.[2] || from;
+
+          let bodyText = '';
+          let bodyHtml = '';
+          
+          const parts = detail.data.payload?.parts || [detail.data.payload];
+          for (const part of parts) {
+            if (part?.mimeType === 'text/plain' && part.body?.data) {
+              bodyText = Buffer.from(part.body.data, 'base64').toString('utf-8');
+            }
+            if (part?.mimeType === 'text/html' && part.body?.data) {
+              bodyHtml = Buffer.from(part.body.data, 'base64').toString('utf-8');
+            }
+          }
+
+          await storage.createEmail({
+            userId,
+            messageId: msg.id,
+            threadId: detail.data.threadId || null,
+            source: 'gmail',
+            senderName,
+            senderEmail,
+            subject: getHeader('subject') || '(no subject)',
+            preview: detail.data.snippet || null,
+            bodyText,
+            bodyHtml,
+            receivedAt: new Date(parseInt(detail.data.internalDate || '0')).toISOString(),
+            isRead: !(detail.data.labelIds?.includes('UNREAD')),
+            isImportant: detail.data.labelIds?.includes('IMPORTANT') || false,
+            isArchived: !detail.data.labelIds?.includes('INBOX'),
+            labels: detail.data.labelIds || [],
+          });
+          
+          syncedCount++;
+        }
+      }
+
+      res.json({ synced: syncedCount, total: messages.length });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/inbox/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const email = await storage.getEmail(id);
+      
+      if (!email || email.userId !== userId) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      
+      res.json(email);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/inbox/send", isAuthenticated, async (req: any, res) => {
+    try {
+      const { to, subject, body, inReplyTo } = req.body;
+      const gmail = await getUncachableGmailClient();
+      
+      const messageParts = [
+        `To: ${to}`,
+        `Subject: ${subject}`,
+      ];
+      
+      if (inReplyTo) {
+        messageParts.push(`In-Reply-To: ${inReplyTo}`);
+      }
+      
+      messageParts.push('');
+      messageParts.push(body);
+      
+      const message = messageParts.join('\n');
+      const encodedMessage = Buffer.from(message)
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+
+      await gmail.users.messages.send({
+        userId: 'me',
+        requestBody: {
+          raw: encodedMessage,
+        },
+      });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/inbox/:id/read", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const { isRead } = req.body;
+      
+      const email = await storage.getEmail(id);
+      if (!email || email.userId !== userId) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      
+      const updated = await storage.markEmailAsRead(id, isRead);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/inbox/:id/important", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const { isImportant } = req.body;
+      
+      const email = await storage.getEmail(id);
+      if (!email || email.userId !== userId) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      
+      const updated = await storage.markEmailAsImportant(id, isImportant);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/inbox/:id/archive", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      const { isArchived } = req.body;
+      
+      const email = await storage.getEmail(id);
+      if (!email || email.userId !== userId) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      
+      const updated = await storage.archiveEmail(id, isArchived);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/inbox/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const email = await storage.getEmail(id);
+      if (!email || email.userId !== userId) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      
+      await storage.deleteEmail(id);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Automation routes
   app.get("/api/automations", isAuthenticated, async (req: any, res) => {
     try {
