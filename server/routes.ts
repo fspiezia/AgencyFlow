@@ -208,6 +208,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/deals/:id/stage", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { stage } = req.body;
+      const userId = req.user.claims.sub;
+      const existing = await storage.getDeal(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Deal not found" });
+      }
+      const deal = await storage.updateDeal(id, { stage });
+      res.json(deal);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/deals/:id/status", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      const userId = req.user.claims.sub;
+      const existing = await storage.getDeal(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Deal not found" });
+      }
+      const deal = await storage.updateDeal(id, { status });
+      res.json(deal);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   app.post("/api/deals/import", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
