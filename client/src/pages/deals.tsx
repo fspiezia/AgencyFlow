@@ -101,10 +101,10 @@ function DroppableWinLost({ id, label, icon, variant }: { id: string; label: str
   const { setNodeRef, isOver } = useDroppable({ id });
 
   const baseClass = variant === "won"
-    ? "border-chart-2 bg-chart-2/5 text-chart-2 hover:bg-chart-2/10"
+    ? "border-primary bg-primary/5 text-primary hover:bg-primary/10"
     : "border-destructive bg-destructive/5 text-destructive hover:bg-destructive/10";
 
-  const overClass = isOver ? (variant === "won" ? "bg-chart-2/20" : "bg-destructive/20") : "";
+  const overClass = isOver ? (variant === "won" ? "bg-primary/20" : "bg-destructive/20") : "";
 
   return (
     <div
@@ -596,21 +596,23 @@ export default function Deals() {
               ))}
             </div>
 
-            {/* Win/Lost Drop Zones */}
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t">
-              <DroppableWinLost
-                id="won"
-                label="Won - Drop here to mark as won"
-                icon={<Trophy className="h-5 w-5" />}
-                variant="won"
-              />
-              <DroppableWinLost
-                id="lost"
-                label="Lost - Drop here to mark as lost"
-                icon={<X className="h-5 w-5" />}
-                variant="lost"
-              />
-            </div>
+            {/* Win/Lost Drop Zones - Only show during drag */}
+            {activeDeal && (
+              <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                <DroppableWinLost
+                  id="won"
+                  label="Won - Drop here to mark as won"
+                  icon={<Trophy className="h-5 w-5" />}
+                  variant="won"
+                />
+                <DroppableWinLost
+                  id="lost"
+                  label="Lost - Drop here to mark as lost"
+                  icon={<X className="h-5 w-5" />}
+                  variant="lost"
+                />
+              </div>
+            )}
           </>
         ) : (
           /* Row View */
